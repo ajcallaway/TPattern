@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.19 — 2026-12-16
+
+The worked-example notebook pins the version it installs. **No analysis code changed**:
+the only difference under `tpattern/` is the version string itself, so every number
+produced under 0.1.15 through 0.1.18 is reproduced exactly.
+
+- **`colab/tpattern_worked_example.ipynb` pins its own dependencies.** Step 0 previously
+  ran `git clone` on the default branch and `pip install tpattern` unpinned, so a reader
+  opening the notebook got whatever was current rather than the release the tutorial paper
+  describes. It now clones `--branch v0.1.19` and installs `tpattern==0.1.19`, which is
+  what the paper's claim that the example "reproduces as printed" requires.
+- **`r/DESCRIPTION`** is brought up from 0.1.16 to match, ahead of the CRAN resubmission.
+
 ## 0.1.18 — 2026-11-15
 
 A second surrogate statistic, as an option. **Default unchanged; no number produced
