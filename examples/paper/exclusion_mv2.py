@@ -1,15 +1,32 @@
-"""The frequent-event exclusion is a researcher degree of freedom Table 6 never
-varies, yet Sections 3.1 and 3.3 silently use DIFFERENT regimes for it.
-Detection only (no calibration), so this is fast where it is tractable."""
-import json, sys, time, signal
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+"""Table 6: the detected-pattern count under three frequent-event regimes.
+
+The frequent-event exclusion is a researcher degree of freedom the settings grid
+(Table 5) does not vary, yet Sections 3.1 and 3.3 use different regimes for it.
+Detection only (no calibration). Pass group names to restrict the run; without
+arguments all three groups are run (the non-goals no-exclusion cell at lag 0 takes
+several minutes; each cell is capped at 30 min and recorded as a timeout).
+
+Usage: exclusion_mv2.py [Goals] [NonGoals] [DefRecovery]
+Writes results/exclusion_multiverse.json (all groups) or exclusion_<group>.json.
+"""
+import json, os, sys, time, signal
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import tpattern
 from tpattern import read_table, Config
 from tpattern.detect import Engine
 
 print("tpattern", tpattern.__version__, flush=True)
-DATA = '/Users/acallaway/Documents/Research/tpattern/data'
-GROUPS = {"DefRecovery": "worldcup_defensive_recovery.csv"}
+DATA = f'{ROOT}/data'
+ALL_GROUPS = {"Goals": "worldcup_goals.csv",
+              "NonGoals": "worldcup_nongoals.csv",
+              "DefRecovery": "worldcup_defensive_recovery.csv"}
+wanted = [a for a in sys.argv[1:] if a in ALL_GROUPS] or list(ALL_GROUPS)
+GROUPS = {g: ALL_GROUPS[g] for g in wanted}
+OUT = (f'{ROOT}/results/exclusion_multiverse.json' if len(GROUPS) == 3
+       else f'{ROOT}/results/exclusion_{"_".join(GROUPS)}.json')
+os.makedirs(f'{ROOT}/results', exist_ok=True)
 THEME_SET = ["Interception", "Pass_Complete_NoPressure"]
 regimes = [
     ("advisor rule (freq_exclude=1.5)", dict(freq_exclude=1.5)),
@@ -49,5 +66,5 @@ for g in GROUPS:
         print(f"{g:<13}{name:<34}{str(f0):>8}{str(f1):>8}  "
               f"{','.join(row.get('excluded') or []) or '-'}", flush=True)
         json.dump({"version": tpattern.__version__, "rows": out},
-                  open('/Users/acallaway/Documents/Research/tpattern/results/exclusion_defrec.json','w'), indent=2)
+                  open(OUT, 'w'), indent=2)
 print("\ndone", flush=True)

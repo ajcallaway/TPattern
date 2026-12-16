@@ -6,7 +6,9 @@ Case B: token conflicts allowed (min_lag = 0), which punches holes in each
         A's interval and breaks convexity.
 """
 import random, sys
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 from tpattern.ci import _match_obs
 
 def max_matching(a_ends, a_tok, b_starts, b_tok, d1, d2):

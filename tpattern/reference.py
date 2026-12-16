@@ -12,7 +12,9 @@ settings and output-column tables, and the plain-language field labels in the Co
 form. So the code, the paper and the notebook cannot drift.
 
 Each setting record has:
-  key        the ``Config`` (or read_table/calibrate) argument name
+  key        the ``Config`` (or read_table/calibrate) argument name; three entries
+             (error_control, alpha_fwer, obs_window) are Colab-form conveniences
+             whose real API spelling is given in their ``does`` text
   form       the friendly name shown in the Colab form and the paper
   group      A = the data can decide it (the advisor recommends);
              B = your policy (the data cannot decide it);
@@ -34,8 +36,8 @@ SETTINGS: list[dict] = [
          recommend="profile when event types have their own timing (the advisor decides this from the conditional-uniformity check).",
          effect="profile tests coupling beyond each type's own timing; rotation and shuffle test whether any temporal structure is present at all."),
     dict(key="min_lag", form="minimum_lag_frames", group="A",
-         does="The smallest genuine time gap required between two linked events.",
-         range="a whole number of time units, 0 or more.",
+         does="The smallest genuine time gap required between two linked events, in milliseconds (the unit every time is held in internally, whatever the file's time_unit).",
+         range="a whole number of milliseconds, 0 or more; 1 excludes only identical timestamps, whatever the input unit.",
          recommend="1 when many events share a timestamp (the advisor recommends it when more than ~10% of neighbouring events are co-timed); 0 to match THEME.",
          effect="higher treats more co-timed pairs as co-occurrence, not sequence; 0 lets co-timed events count as ordered (THEME-compatible, but sub-frame order is undefined)."),
     dict(key="freq_exclude", form="frequent_event_exclusion", group="A",
@@ -43,13 +45,18 @@ SETTINGS: list[dict] = [
          range="a positive number (mean occurrences per observation, under the default rule); off if empty.",
          recommend="the advisor flags a type averaging more than ~1.5 occurrences per observation.",
          effect="lower excludes more (rarer) types; off keeps every type eligible and can flood the results with 'this common event, then anything'."),
+    dict(key="freq_exclude_mode", form="frequent_event_rule", group="A",
+         does="Which quantity frequent_event_exclusion is compared with: each type's mean occurrences per observation (per_observation), or THEME's rule, each type's total frequency against the mean plus that many standard deviations of the frequency distribution across types (theme_sd).",
+         range="per_observation or theme_sd.",
+         recommend="per_observation, the rule the advisor reasons with; theme_sd to reproduce a THEME analysis (THEME suggests 2.5 and notes 1.5 to 2.5 often works).",
+         effect="the same number means a different thing under each rule, so the generated Methods text states which was used; theme_sd with a small threshold can exclude several types at once."),
     dict(key="min_occurrence", form="minimum_occurrence", group="A",
          does="How many times a pattern must recur before it is tested.",
          range="a whole number, 2 or more (3 is the usual floor).",
-         recommend="3, the floor at which the surrogate test can be calibrated.",
-         effect="higher keeps only more frequent patterns; below 3 the chance test cannot resolve."),
+         recommend="3, the conventional floor. This is an eligibility setting, not a mathematical limit.",
+         effect="higher keeps only more frequent patterns; lower admits patterns seen once or twice, which the surrogate test can still score, but which rest on very little evidence and are not usually worth reporting."),
     dict(key="error_control", form="error_control", group="A",
-         does="Which multiple-testing correction is treated as primary.",
+         does="Which multiple-testing correction is treated as primary. A form-only name: in code both are always computed and you choose when you read the result, result.kept('fdr') or result.kept('fwer').",
          range="fdr or fwer.",
          recommend="fdr to screen many patterns; fwer for a single confirmatory claim.",
          effect="fdr controls the expected share of false discoveries; fwer controls any false positive at all (stricter, and needs a large B)."),
@@ -58,6 +65,16 @@ SETTINGS: list[dict] = [
          range="a whole number, typically hundreds to thousands.",
          recommend="200 to screen; 2000 or more for a confirmatory or family-wise claim (the smallest possible p is 1/(B+1)).",
          effect="higher gives a finer p-value and more confidence, at more compute."),
+    dict(key="statistic", form="surrogate_statistic", group="A",
+         does="Which signature-matched quantity a surrogate must reach to count against a pattern: its occurrence count N (count) or its analytic strength, -log10 of the critical-interval p (strength). Both are computed on the same surrogates in every run; this chooses which drives monte_carlo_p and the corrections.",
+         range="count or strength.",
+         recommend="count, the pre-specified default; strength only as a pre-registered alternative, because it rewards tight windows as well as recurrence.",
+         effect="strength can admit a pattern with few but tightly timed occurrences that count does not, and vice versa; the generated Methods text states which was used."),
+    dict(key="seed", form="random_seed", group="A",
+         does="The random seed the surrogate datasets are drawn with (calibrate(seed=...)); fixes the surrogate stream so a run reproduces exactly on the same input file.",
+         range="any whole number.",
+         recommend="leave the default (20260714) unless you are deliberately checking seed sensitivity; report it either way (the Methods text does).",
+         effect="a different seed gives a different surrogate stream, so empirical p-values move within their Monte-Carlo error; detection itself never changes."),
     # B. your policy (the data cannot decide these)
     dict(key="alpha", form="detection_alpha", group="B",
          does="The critical-interval acceptance threshold: a screening gate deciding which candidates are detected, not the basis of inference.",
@@ -65,12 +82,12 @@ SETTINGS: list[dict] = [
          recommend=".005, a convention in sport T-pattern work; the surrogate calibration, not this threshold, is what a claim rests on.",
          effect="a looser value lets more candidates through to calibration, but does not change which patterns survive it."),
     dict(key="q_target", form="false_discovery_q", group="B",
-         does="The false-discovery-rate threshold a pattern's q-value must clear.",
+         does="The false-discovery-rate threshold a pattern's q-value must clear. The same threshold is applied to the Benjamini-Hochberg q and to the dependence-robust Benjamini-Yekutieli q.",
          range="between 0 and 1 (e.g. .05).",
          recommend=".05.",
          effect="lower is stricter (fewer patterns reported)."),
     dict(key="alpha_fwer", form="family_wise_alpha", group="B",
-         does="The family-wise error rate used for confirmatory claims (Holm).",
+         does="The family-wise error rate used for confirmatory claims (Holm). A form-only name: in code it is calibrate(alpha=...), distinct from Config.alpha, the detection threshold.",
          range="between 0 and 1 (e.g. .005).",
          recommend=".005; a family-wise claim needs B in the thousands to resolve.",
          effect="lower is stricter; too small a B cannot reach it."),
@@ -111,7 +128,7 @@ SETTINGS: list[dict] = [
          recommend="whatever your data uses; times are held internally in milliseconds.",
          effect="sets the unit intervals are reported in; the wrong choice mis-scales every time."),
     dict(key="obs_window", form="use_observation_window_columns", group="C",
-         does="Reads each observation's window from obs_start / obs_end columns instead of its first and last event.",
+         does="Reads each observation's window from obs_start / obs_end columns instead of its first and last event. A form-only name: in code it is read_table(obs_start=..., obs_end=...), on by default for columns of those names.",
          range="on or off.",
          recommend="on when your observations have real bounds (a possession, rally or bout usually does).",
          effect="off takes the window from the events, which shifts every NX/T baseline probability."),
@@ -120,7 +137,7 @@ SETTINGS: list[dict] = [
          range="a whole number, 1 or more.",
          recommend="8; it is rarely reached.",
          effect="lower yields fewer and simpler patterns and can prevent overload on dense data."),
-    dict(key="collapse_duplicates", form="same_instant_duplicates", group="C",
+    dict(key="collapse_duplicates", form="same_instant_duplicates", group="C",   # Config only; not a Colab form field
          does="Collapses two records of the same event type at an identical timestamp to one point.",
          range="on or off.",
          recommend="on for finely-timed data (a double-entry is one point in time); off only on coarsely-timed data where two same-type events might genuinely share a coded time.",
@@ -143,10 +160,14 @@ COLUMNS: list[dict] = [
     dict(key="loop", does="1 if the pattern repeats an event type, otherwise 0."),
     dict(key="critical_interval", does="The accepted time window [d1, d2] within which the later event follows the earlier."),
     dict(key="duration_median_ms", does="The observed timing of the occurrences: the median gap (with duration_iqr_ms giving the middle half), in milliseconds."),
-    dict(key="monte_carlo_p", does="The Monte-Carlo empirical p-value: the fraction of surrogate datasets in which the pattern is as strong or stronger."),
+    dict(key="monte_carlo_p", does="The Monte-Carlo empirical p-value, (r + 1) / (B + 1), where r is the number of surrogate datasets in which the pattern is as strong or stronger; it cannot fall below 1 / (B + 1)."),
     dict(key="fdr_q", does="The Benjamini-Hochberg false-discovery q-value (the screening decision). Computed within hierarchical level, so it is comparable within a level but not across levels, whose families differ in size."),
-    dict(key="fdr_q_by", does="The Benjamini-Yekutieli false-discovery q-value: the same decision made without assuming the p-values are independent. More conservative than fdr_q; report both, because the gap between them is how much the result leans on the independence assumption."),
+    dict(key="fdr_q_by", does="The Benjamini-Yekutieli false-discovery q-value: the same decision made without assuming the p-values are independent. More conservative than fdr_q; report both, because a pattern that clears one and not the other is a borderline result. The size of the gap is not a measure of dependence: the Benjamini-Yekutieli factor c(m) = sum of 1/i is fixed by the family size alone."),
     dict(key="survives_fwer_holm", does="The Holm family-wise decision: 1 if the pattern survives family-wise control, 0 if not."),
+    dict(key="signature", does="The pattern's canonical bracketed form, the key that matches a real pattern with its surrogate counterparts."),
+    dict(key="duration_range_ms", does="The shortest and longest observed occurrence of the pattern, in milliseconds."),
+    dict(key="analytic_strength", does="-log10 of the critical-interval p-value of the pattern's top join; a descriptive ordering quantity, not a test."),
+    dict(key="interpretation", does="A plain-English reading of the row: the verdict after correction, the number of occurrences and the observed timing."),
 ]
 
 _GROUP = {"A": "The data can decide it (the advisor recommends)",
@@ -176,6 +197,7 @@ def explain(name: str | None = None) -> str:
 
 
 def explain_settings() -> str:
+    """Every setting, grouped by who decides it, with its range and recommendation."""
     out = ["SETTINGS"]
     for g in ("A", "B", "C"):
         out.append(f"\n[{g}] {_GROUP[g]}")
@@ -187,6 +209,7 @@ def explain_settings() -> str:
 
 
 def explain_columns() -> str:
+    """Every results-table column and what it is."""
     return "OUTPUT COLUMNS\n" + "\n".join(f"  {c['key']:22s} {c['does']}" for c in COLUMNS)
 
 

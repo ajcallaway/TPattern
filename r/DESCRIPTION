@@ -1,6 +1,6 @@
 Package: tpattern
 Title: Open, Auditable T-Pattern Analysis (R Interface to the 'tpattern' Python Library)
-Version: 0.1.19
+Version: 0.1.20
 Authors@R:
     person("Andy", "Callaway", email = "acallaway@bournemouth.ac.uk", role = c("aut", "cre"))
 Description: Detects recurring temporal patterns (T-patterns; Magnusson, 2000
@@ -20,7 +20,7 @@ Imports:
     reticulate (>= 1.30)
 Suggests:
     testthat (>= 3.0.0)
-SystemRequirements: Python (>= 3.9) with the 'tpattern' package; install it once
+SystemRequirements: Python (>= 3.10) with the 'tpattern' package; install it once
     from R with install_tpattern().
 URL: https://github.com/ajcallaway/TPattern
 BugReports: https://github.com/ajcallaway/TPattern/issues

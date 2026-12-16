@@ -1,5 +1,164 @@
 # Changelog
 
+## 0.1.20 — 2026-12-17
+
+The code-review release. Before the three papers were submitted the package was put
+through an independent five-lens review (algorithm fidelity to Magnusson 2000, the
+surrogate inference layer, software correctness, reproducibility of the deposited
+scripts, and the advisor and generated text against the tutorial's claims). The
+statistical core was verified rather than changed: the critical-interval search matches
+an exhaustive window scan, the greedy occurrence matching attains the maximum bipartite
+matching, the binomial tail and the Benjamini-Hochberg, Benjamini-Yekutieli and Holm
+corrections agree with scipy to machine precision, the Monte-Carlo p-value is
+(r + 1) / (B + 1) with absent signatures scoring 0, and the surrogate stream is
+seed-governed and identical under both statistics. **Every number published under the
+profile-preserving and rotation nulls reproduces exactly** (detection untouched; the
+B = 2000 goals headline and the 0.1.17 pins pass unchanged). What changed is the shell
+around the core and one surrogate generator.
+
+Fixes that change an output:
+
+- **Shuffle (label-permutation) null.** A plain permutation of labels over times can put
+  the same type twice on one timestamp; the detector then collapses that pair, so on
+  co-timed data a surrogate carried fewer points than the data it stood in for (about 7%
+  fewer on the goals file) and its p-values were understated. The permutation now repairs
+  such clashes by swapping labels between timestamps, and rotation and shuffle surrogates
+  are built from the collapsed point set the detector sees (`randomise.collapse_points`).
+  Rotation is unchanged in value and stream. The shuffle cells of the validation paper's
+  Table 3 are regenerated for this release.
+- **Guided path units.** `run_analysis` and the wizard labelled critical intervals and
+  durations in seconds when `time_unit="s"`, although every internal time is in
+  milliseconds; the table, interpretation sentence and plot said `[1500,1500] s` for
+  1.5 s. The unit is now always `ms`, matching the `*_ms` columns.
+- **`run_analysis` window columns.** It defaulted `obs_start`/`obs_end` to None and so
+  dropped a file's window columns that `read_table` reads by default; the advisor and the
+  analysis saw different T. Defaults now match `read_table`.
+- **`lumping_factor=0` is off**, as the reference states; the engine previously treated 0
+  as a live threshold that lumped every pair.
+- **Data checks.** W15 compared millisecond values against a seconds threshold and so fired
+  on any seconds-coded file longer than 16.7 minutes, printing the value in the wrong unit;
+  it now works in the file's own unit. I24 (exact duplicate rows) was registered but never
+  emitted; it is. An `inf` time crashed the read instead of being a W10. A window or end
+  column the caller named but the file lacks fell back silently; it is now reported (new
+  code W16) and the window taken from the events. `|`-separated files get the E02 hint.
+  SOF-CODER headers without a `T` column fall back to positional reading instead of
+  raising. W14's text matches what it checks (a window that ends before it starts).
+- **Generated Methods text.** It now names the exclusion rule in force
+  (`freq_exclude_mode="theme_sd"` was described as the per-observation rule), lists the
+  event types the rule excluded when the data are given, states the defaults the tutorial's
+  Table 2 says it states (univariate rows kept, no lumping, exhaustive window search, no
+  bout-support threshold), treats zero-valued `max_edges`, `min_samples_frac` and
+  `lumping_factor` as off, and reports the random seed with the Python and NumPy versions.
+  `CalibrationResult` gains a `seed` field.
+- **Advisor.** Its rationales asserted that the rotation null "is reported alongside" and
+  that co-timed pairs were "tabulated separately as concurrency", neither of which the
+  pipeline does, and spoke in the past tense as if applied; they now recommend, in the
+  conditional, and point to `compare_nulls()`. The co-timed threshold is `>= 10%`, as the
+  I23 check. When no type has enough occurrences to test marginal timing the advisor says
+  so and recommends the profile null rather than inferring rotation from absent evidence.
+  The frequency rule counts collapsed points, as the engine does.
+- **Settings reference** (`explain()`, `PARAMETERS.md`, the tutorial's Table 1): adds
+  `freq_exclude_mode`, `statistic` and `seed`; marks `error_control`, `alpha_fwer` and
+  `obs_window` as form-only names and gives the real call; states that `min_lag` is in
+  milliseconds; corrects the `fdr_q_by` text (the BH/BY gap is fixed by family size, not a
+  measure of dependence) and the `min_occurrence`, `q_target` and `monte_carlo_p` wording
+  to the paper's; documents the four results columns that were written but not listed.
+- **Starter template** `two_groups` crashed (`KeyError: 'lo'`): it passed raw contrast rows
+  to `forest_plot` without `contrast_items`.
+- **`report()`** returned paths for CSVs it had not written when a table was empty.
+- **`compare_nulls` summary** printed `q<=` for the Holm (`fwer`) criterion; its docstring
+  claimed the nulls' survivor sets nest, which the tutorial correctly says they need not.
+- **`Config` validates its values** (alpha in (0, 1), min_occurrence >= 1, min_lag >= 0,
+  max_level >= 1, known `freq_exclude_mode`, fractions in [0, 1]) instead of running with
+  them.
+
+The deposit regenerates what the papers report (reproducibility lens):
+
+- `reproduce_worldcup.py` now runs Table 1 in the paper's regime (THEME's per-group
+  exclusion list, `collapse_equivalent=False`) and prints the Table 1 note's Level-1
+  counts under the shipped collapse; it previously ran the advisor default and printed
+  Level-1 counts that appear nowhere in the paper. Its blocks carry the paper's table
+  numbers (Tables 4 and 5), the Table 4 block prints the Benjamini-Yekutieli and Holm
+  columns, the Section 3.4 gap statistics are printed, and the footers state that the
+  paper's Section 3.3 and Table 4 counts for the larger groups were run at B = 2,000
+  (`--B 2000`; the documented default of 200 gives 54 / 20 and 18 / 1 where the paper
+  has 53 / 21 and 19 / 3). Runtime stated honestly (about 25 min at B = 200, not 10).
+- `examples/paper/summarise_results.py` pools the worker shards into the Table 3 and
+  Table 2 panel B cells with Wilson intervals; no script did this before. Checked: it
+  reproduces every published cell from the stored shards.
+- `exclusion_mv2.py` runs all three groups (Table 6), not only defensive recovery.
+- The READMEs name the generators the papers actually used (`by_all.py` for Table 4 at
+  B = 2,000, `strength_real.py` and `strength_sims.py` for the strength rows,
+  `fp_strata.py` as the source of Table 2 panel B with `fp_table4gen.py` as its
+  fixed-seed replication), give each script's cost, and say that THEME's input zip must
+  be extracted before `verify_theme_inputs.py`. `validate_synthetic.py` is re-described
+  as the quick approximate check it is.
+- The paper scripts write under the repository's `results/` whatever the working
+  directory, and create it; two of them wrote to a relative path.
+- The JSON evidence behind Tables 2 and 3, Figure 2 and the strength and exclusion
+  analyses (previously untracked, 58 files) is committed, together with the
+  B = 2,000 non-goals calibration that draws the tutorial's prevalence figure, so the
+  figure scripts and the summariser run from a clone.
+
+Portability and packaging:
+
+- Every file writer and reader passes an explicit UTF-8 encoding (the output contains
+  `→`, `≤` and `α`, which crash a default-locale Windows run); CI gains a Windows job.
+- `matplotlib.use("Agg")` is no longer forced at import, which switched off inline plots in
+  Colab and Jupyter for the rest of the session; every function saves through `savefig`.
+- The source distribution now carries `data/`, `examples/`, `colab/`, the changelog, the
+  citation file and the schema (`MANIFEST.in`), so it is the deposit it claims to be and
+  its tests run from the archive. `CITATION.cff` carries this release's date;
+  `r/DESCRIPTION` states Python >= 3.10, as `pyproject.toml` does.
+- The worked-example notebook: Step 4 re-reads the file chosen in Step 1 (it re-read the
+  shipped goals file whatever the user had uploaded); Step 3 is labelled as the advisor's
+  reasoning and a new cell after Step 5 prints `methods_text()` from the settings run,
+  which is the paragraph the tutorial prints. Pinned to v0.1.20.
+- `examples/paper/README.md` maps each script to the table and figure numbers the
+  validation paper now uses.
+- **Seven of the nine scripts re-pathed at the first 0.1.20 build did not run**: the
+  `sys.path.insert(0, str(ROOT))` line sat above the line that defined `ROOT`
+  (`calib_real_regime.py`, `exclusion_mv2.py`, `fp_strata.py`, `null_regimes_study.py`,
+  `recovery_family.py`, `render_fig2.py`, `verify_matching.py`). Found when the review
+  tried to run them; fixed, and each now compiles and starts from any directory.
+- **`CalibrationResult.kept()` reads results saved before 0.1.18.** Those carry only the
+  undecorated fields (`fdr_q`, `fdr_q_by`, `fwer_keep`); since 0.1.18 `kept()` read the
+  per-statistic names, which on an unpickled older object fell back to the dataclass
+  defaults and kept nothing. `render_fig2.py`, which draws the tutorial's prevalence figure
+  from the deposited B = 2000 non-goals calibration, therefore printed an empty table.
+- `synthetic.make_dataset` raised on a null specification (`planted=[]`), which
+  `recovery_family.py`'s false-positive arm passes; it now returns an empty truth
+  signature.
+- The nine deposited analysis scripts resolve their own location with
+  `Path(__file__).resolve().parents[n]` instead of an absolute path to the author's home
+  directory (`applied_worldcup_analysis.py` and, under `examples/paper/`,
+  `calib_real_regime.py`, `draw_fig3.py`, `exclusion_mv2.py`, `fp_strata.py`,
+  `null_regimes_study.py`, `recovery_family.py`, `render_fig2.py`, `verify_matching.py`).
+
+Fidelity to Magnusson (2000), stated rather than changed (changing the search would
+change every published pattern set): the engine extends a pattern by one event type at a
+time on either side and never joins two multi-event patterns; a type is not paired with
+itself at Level 1; the completeness rule is occurrence-based and stricter than
+Magnusson's equal-frequency-and-event-set rule; the equivalence collapse is by event
+records, after construction; and the distinct-event rule holds within one occurrence of a
+pattern, not between occurrences. The detect.py docstring that claimed a per-level
+completeness pruning "matching THEME" described code that could never fire (a new pattern
+is always the longest so far); that dead branch is removed with no change to any result.
+The critical-interval docstring and the generated Methods text now state the selection
+rule the code applies (most matches, then smaller p, then the narrower window) instead of
+"the largest window", and a code comment that misquoted Magnusson's hit-probability form
+is corrected (the code's form is his Appendix A form). Each point is in the module
+docstrings and the generated Methods paragraph.
+
+Documented rather than changed, so that published numbers stand: the profile null draws
+each type's count from the records as read and rounds to whole milliseconds, so a
+surrogate can lose a few same-millisecond draws of one type to the detector's collapse
+(about 10 of 998 points on the goals file); the rotation null's modulus treats the window
+as half-open; and because the surrogate stream follows the file's row order among co-timed
+rows, exact reproduction means the same file, not merely the same data. Each is stated in
+the relevant docstring. `tests/test_review_0120.py` adds 25 checks against scipy, brute
+force and concrete inputs.
+
 ## 0.1.19 — 2026-12-16
 
 The worked-example notebook pins the version it installs. **No analysis code changed**:

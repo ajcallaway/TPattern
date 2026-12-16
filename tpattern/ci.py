@@ -34,14 +34,15 @@ So the chance of seeing k *or more* hits by luck is the upper tail
 
 Among all windows whose p_value is below the significance level (0.005 here) and
 which contain at least `min_occurrence` hits, we keep the one capturing the
-**most occurrences** — the *largest significant* critical interval. This is
-Magnusson's notion of the critical interval: the widest window within which B
-still follows A significantly more often than chance. It yields the most
-*complete* pattern (all real instances), rather than the tightest sub-window.
-The significance test itself guards against runaway widening: a wider window has
-a higher chance baseline `p_hit`, so it can only stay significant while genuine
-hits keep pace. Ties in occurrence-count are broken toward the more significant,
-then tighter, interval.
+**most occurrences**; ties in occurrence count are broken toward the smaller
+p-value, then the narrower window, then the smaller d1 (the selection key at the
+end of `find_critical_interval`). So the chosen interval is the most *complete*
+one (it matches the most A-to-B pairs), and among equally complete windows the
+tightest, not the widest. The significance test guards against runaway widening:
+a wider window has a higher chance baseline `p_hit`, so it can only stay
+significant while genuine hits keep pace. Magnusson (2000) describes the
+critical interval in words and defers the search to his Appendix C; this rule is
+the one implemented and the one the generated Methods text states.
 
 "Free" critical-interval search
 -------------------------------
@@ -89,6 +90,7 @@ class CIResult:
 
     @property
     def N(self) -> int:
+        """Number of matched A-to-B occurrences (the pattern's N)."""
         return len(self.instances)
 
 
@@ -175,11 +177,11 @@ def find_critical_interval(
     #     form of 1-exp(-p1*w); it assumes B is uniformly/independently placed.
     #     The diagnostics module shows this is violated (events are clustered),
     #     which is exactly why final significance is set by surrogates, not here.
-    #     NOTE ON FORM: this "NX/T" reading, 1-(1-N_B/T)^w, and Magnusson's published
-    #     form, 1-(1-w/T)^N_B, are both first-order approximations of 1-exp(-N_B*w/T)
-    #     and coincide to <=4e-4 in the pooled-millisecond regime used here (T~1e6);
-    #     they reproduce THEME's anchor counts exactly. Which form THEME uses
-    #     internally cannot be confirmed from outside.
+    #     FORM: 1 - (1 - N_B/T)^w is Magnusson's (2000) Appendix A form verbatim
+    #     ("1 - P(~B)^d" with P(B) = N_B/N_T and d = d2 - d1 + 1), evaluated here
+    #     with N_B and T pooled over the sample rather than per observation period
+    #     (a disclosed difference). Which form THEME uses internally cannot be
+    #     confirmed from outside; the anchor counts reproduce.
     #   * Independent trials: k ~ Binomial(N_A, p_hit) treats the N_A A-instances
     #     as independent, though they share one B pool (greedy consumes B's).
     #   * No right-censoring correction: A-instances near an observation's end

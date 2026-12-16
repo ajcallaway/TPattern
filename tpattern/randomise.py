@@ -45,7 +45,13 @@ from .pattern import Pattern
 
 
 def rotate(obs: Observation, rng: random.Random) -> Observation:
-    """Rotation surrogate for one observation (per-type cyclic time shift)."""
+    """Rotation surrogate for one observation (per-type cyclic time shift).
+
+    The shift is taken modulo T = end - start, so the window is treated as
+    half-open, [start, end): an event at exactly `end` is mapped onto the same
+    slot as one at `start`. A file whose events never sit on the window edge
+    (the shipped data) is unaffected.
+    """
     T = max(obs.T, 1)
     by_type: dict[str, list[int]] = defaultdict(list)
     for t, ev in obs.events:
@@ -61,12 +67,79 @@ def rotate(obs: Observation, rng: random.Random) -> Observation:
 
 
 def shuffle(obs: Observation, rng: random.Random) -> Observation:
-    """Shuffling surrogate for one observation (permute type labels over times)."""
+    """Shuffling surrogate for one observation (permute type labels over times).
+
+    The event times are kept exactly and the type labels are permuted across them,
+    so each type's count and the observation's temporal envelope are preserved.
+    Where several events share a timestamp a plain permutation can give two of
+    them the same label; the detector then collapses that pair to one point
+    (``Config.collapse_duplicates``), so the surrogate would carry fewer points
+    than the data it stands in for and its patterns would be under-counted. A
+    repair step therefore swaps any such clashing label with a label at another
+    timestamp where neither move creates a clash. For an observation with no
+    co-timed events the result (and the random stream consumed) is exactly the
+    plain permutation.
+    """
     times = [t for t, _ in obs.events]
     types = [ev for _, ev in obs.events]
     rng.shuffle(types)
+    if len(set(times)) < len(times):          # co-timed events exist: repair clashes
+        types = _repair_clashes(times, types, rng)
     new_events = sorted(zip(times, types))
     return Observation(name=obs.name, start=obs.start, end=obs.end, events=new_events)
+
+
+def _repair_clashes(times: list, types: list, rng: random.Random, max_sweeps: int = 50) -> list:
+    """Swap labels until no timestamp carries the same type twice, if possible.
+
+    Each sweep visits the clashing slots in random order and, for each, tries
+    random partner slots at a different time; a swap is accepted when it leaves
+    both timestamps clash-free. The multiset of labels is unchanged. If a sweep
+    makes no progress the remaining clashes are left (the data themselves may
+    permit no clash-free assignment, e.g. one type outnumbering the distinct
+    timestamps), and the detector's collapse applies as before.
+    """
+    n = len(types)
+    at_time: dict = defaultdict(list)
+    for i, t in enumerate(times):
+        at_time[t].append(i)
+
+    def clashes():
+        bad = []
+        for idxs in at_time.values():
+            if len(idxs) > 1:
+                seen: dict = {}
+                for i in idxs:
+                    if types[i] in seen:
+                        bad.append(i)
+                    else:
+                        seen[types[i]] = i
+        return bad
+
+    def labels_at(t, skip):
+        return {types[j] for j in at_time[t] if j != skip}
+
+    for _ in range(max_sweeps):
+        bad = clashes()
+        if not bad:
+            break
+        rng.shuffle(bad)
+        progressed = False
+        for i in bad:
+            if types[i] in labels_at(times[i], i) is False:
+                continue
+            for _try in range(4 * n):
+                j = rng.randrange(n)
+                if times[j] == times[i] or types[j] == types[i]:
+                    continue
+                if types[j] in labels_at(times[i], i) or types[i] in labels_at(times[j], j):
+                    continue
+                types[i], types[j] = types[j], types[i]
+                progressed = True
+                break
+        if not progressed:
+            break
+    return types
 
 
 def build_profiles(observations) -> dict:
@@ -97,6 +170,17 @@ def profile_surrogate(observations, profiles, rng) -> list:
     temporal coupling. Significance against this null therefore isolates genuine
     coordination between event types — beyond the fact that each type has its own
     characteristic timing.
+
+    Two properties to know when reporting. The profile is the pooled empirical
+    distribution of each type's relative position u = (t - start) / T over all
+    observations, resampled with replacement (no smoothing), so a type with few
+    occurrences has a profile that is just its own positions rescaled. Draws are
+    rounded to whole milliseconds and the detector then collapses any two draws of
+    one type that land on the same millisecond, so a surrogate's per-type count can
+    fall slightly below the data's (on the shipped goals file about 10 of 998 points
+    per surrogate); counts are taken from the records as read, before that collapse.
+    Both are left as they are so that every published number reproduces; the
+    generated Methods text states the seed.
 
     `rng` is a numpy Generator (fast vectorised sampling).
     """
@@ -136,6 +220,31 @@ def randomise_sample(observations, method: str, rng: random.Random):
         )
     fn = fns[method]
     return [fn(o, rng) for o in observations]
+
+
+def collapse_points(observations) -> list:
+    """Return the observations with repeated (type, time) records reduced to one
+    point each, which is the point set the detector works on when
+    ``Config.collapse_duplicates`` is on. Rotation and shuffle surrogates are built
+    from this set so that a surrogate carries exactly the data's points: a repeated
+    record would otherwise be permuted into a slot of its own and the surrogate
+    would hold more points than the data it stands in for. Rotation is unaffected
+    in value (a repeat shifts with its twin and collapses again) and consumes the
+    same random stream; shuffle differs only for an observation that holds a
+    repeated record.
+    """
+    out = []
+    for o in observations:
+        seen: set = set()
+        evs = []
+        for t, ev in o.events:
+            if (ev, t) in seen:
+                continue
+            seen.add((ev, t))
+            evs.append((t, ev))
+        out.append(o if len(evs) == len(o.events)
+                   else Observation(name=o.name, start=o.start, end=o.end, events=evs))
+    return out
 
 
 @dataclass

@@ -1,0 +1,185 @@
+{
+  "version": "0.1.16",
+  "B": 2000,
+  "seed": 20260714,
+  "group": "NonGoals",
+  "load": "obs_start/obs_end/time_unit=ms (matches reproduce_worldcup.load)",
+  "n_observations": 1299,
+  "detected": 57,
+  "bh": 19,
+  "by": 13,
+  "fwer": 2,
+  "ranked": [
+    {
+      "rank": 1,
+      "signature": "(Cross_Incomplete_NoPressure Challenge_Pressure)",
+      "N": 108,
+      "support_pct": 8.237,
+      "level": 1,
+      "q_bh": 0.003748125937031484,
+      "q_by": 0.01647281902380555
+    },
+    {
+      "rank": 2,
+      "signature": "(Cross_Incomplete_NoPressure Shot_OffTarget_Pressure)",
+      "N": 106,
+      "support_pct": 8.16,
+      "level": 1,
+      "q_bh": 0.003748125937031484,
+      "q_by": 0.01647281902380555
+    },
+    {
+      "rank": 3,
+      "signature": "(Cross_Incomplete_Pressure Shot_OffTarget_Pressure)",
+      "N": 25,
+      "support_pct": 1.925,
+      "level": 1,
+      "q_bh": 0.003748125937031484,
+      "q_by": 0.01647281902380555
+    },
+    {
+      "rank": 4,
+      "signature": "(Cross_Incomplete_NoPressure Shot_Saved_Pressure)",
+      "N": 21,
+      "support_pct": 1.617,
+      "level": 1,
+      "q_bh": 0.003748125937031484,
+      "q_by": 0.01647281902380555
+    },
+    {
+      "rank": 5,
+      "signature": "(Cross_Incomplete_NoPressure Shot_OffTarget_NoPressure)",
+      "N": 17,
+      "support_pct": 1.309,
+      "level": 1,
+      "q_bh": 0.014055472263868067,
+      "q_by": 0.06177307133927083
+    },
+    {
+      "rank": 6,
+      "signature": "(Pass_Complete_LooseBall Cross_Incomplete_LooseBall)",
+      "N": 14,
+      "support_pct": 1.078,
+      "level": 1,
+      "q_bh": 0.014992503748125937,
+      "q_by": 0.06589127609522222
+    },
+    {
+      "rank": 7,
+      "signature": "(Cross_Incomplete_LooseBall Shot_OffTarget_Pressure)",
+      "N": 12,
+      "support_pct": 0.924,
+      "level": 1,
+      "q_bh": 0.003748125937031484,
+      "q_by": 0.01647281902380555
+    },
+    {
+      "rank": 8,
+      "signature": "(Cross_Incomplete_NoPressure Shot_Blocked_Pressure)",
+      "N": 12,
+      "support_pct": 0.924,
+      "level": 1,
+      "q_bh": 0.014055472263868067,
+      "q_by": 0.06177307133927083
+    },
+    {
+      "rank": 9,
+      "signature": "(Cross_Incomplete_LooseBall Challenge_Pressure)",
+      "N": 11,
+      "support_pct": 0.847,
+      "level": 1,
+      "q_bh": 0.003748125937031484,
+      "q_by": 0.01647281902380555
+    },
+    {
+      "rank": 10,
+      "signature": "(Cross_Incomplete_LooseBall Shot_OffTarget_NoPressure)",
+      "N": 9,
+      "support_pct": 0.693,
+      "level": 1,
+      "q_bh": 0.017991004497751123,
+      "q_by": 0.07906953131426665
+    },
+    {
+      "rank": 11,
+      "signature": "((Pass_Complete_LooseBall Cross_Incomplete_LooseBall) Shot_OffTarget_Pressure)",
+      "N": 6,
+      "support_pct": 0.462,
+      "level": 2,
+      "q_bh": 0.002498750624687656,
+      "q_by": 0.0073187612542934865
+    },
+    {
+      "rank": 12,
+      "signature": "(Pass_Complete_LooseBall (Pass_Complete_LooseBall Cross_Incomplete_LooseBall))",
+      "N": 6,
+      "support_pct": 0.462,
+      "level": 2,
+      "q_bh": 0.003331667499583541,
+      "q_by": 0.009758348339057983
+    },
+    {
+      "rank": 13,
+      "signature": "((Pass_Complete_LooseBall Cross_Incomplete_LooseBall) Challenge_Pressure)",
+      "N": 5,
+      "support_pct": 0.385,
+      "level": 2,
+      "q_bh": 0.002498750624687656,
+      "q_by": 0.0073187612542934865
+    },
+    {
+      "rank": 14,
+      "signature": "(Pass_Complete_Anticipation Shot_OffTarget_NoPressure)",
+      "N": 4,
+      "support_pct": 0.308,
+      "level": 1,
+      "q_bh": 0.020444323292899007,
+      "q_by": 0.08985174012984848
+    },
+    {
+      "rank": 15,
+      "signature": "(Pass_Complete_Pressure (Cross_Incomplete_Pressure Shot_OffTarget_Pressure))",
+      "N": 4,
+      "support_pct": 0.308,
+      "level": 2,
+      "q_bh": 0.00399800099950025,
+      "q_by": 0.01171001800686958
+    },
+    {
+      "rank": 16,
+      "signature": "(Challenge_Pressure Shot_Saved_Anticipation)",
+      "N": 3,
+      "support_pct": 0.231,
+      "level": 1,
+      "q_bh": 0.04872563718140929,
+      "q_by": 0.2141466473094722
+    },
+    {
+      "rank": 17,
+      "signature": "(Pass_Complete_Anticipation (Pass_Complete_Anticipation Pass_Complete_Pressure))",
+      "N": 3,
+      "support_pct": 0.231,
+      "level": 2,
+      "q_bh": 0.0037481259370314842,
+      "q_by": 0.010978141881440232
+    },
+    {
+      "rank": 18,
+      "signature": "(Pass_Complete_LooseBall (Cross_Incomplete_LooseBall Shot_OffTarget_NoPressure))",
+      "N": 3,
+      "support_pct": 0.231,
+      "level": 2,
+      "q_bh": 0.004997501249375313,
+      "q_by": 0.014637522508586976
+    },
+    {
+      "rank": 19,
+      "signature": "(Pass_Complete_NoPressure (Cross_Incomplete_Pressure Shot_OffTarget_Pressure))",
+      "N": 3,
+      "support_pct": 0.231,
+      "level": 2,
+      "q_bh": 0.009995002498750625,
+      "q_by": 0.029275045017173953
+    }
+  ]
+}

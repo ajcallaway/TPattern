@@ -1,0 +1,291 @@
+{
+ "group": "Goals",
+ "n_seq": 163,
+ "B": 2000,
+ "min_lag": 1,
+ "null": "profile",
+ "alpha": 0.005,
+ "q_target": 0.05,
+ "seed": 20260714,
+ "version": "0.1.18",
+ "elapsed_s": 70.7,
+ "detected": 12,
+ "m_by_level": {
+  "1": 12
+ },
+ "count": {
+  "n_bh": 1,
+  "n_by": 1,
+  "n_holm": 0,
+  "bh_by_level": {
+   "1": 1
+  },
+  "by_by_level": {
+   "1": 1
+  },
+  "holm_by_level": {
+   "1": 0
+  }
+ },
+ "strength": {
+  "n_bh": 0,
+  "n_by": 0,
+  "n_holm": 0,
+  "bh_by_level": {
+   "1": 0
+  },
+  "by_by_level": {
+   "1": 0
+  },
+  "holm_by_level": {
+   "1": 0
+  }
+ },
+ "patterns": [
+  {
+   "pattern": "(Cross_Incomplete_NoPressure Shot_Goal_Pressure)",
+   "level": 1,
+   "N": 14,
+   "ci": [
+    1101,
+    4838
+   ],
+   "strength": 3.3448767033361713,
+   "p_count": 0.0004997501249375312,
+   "q_bh_count": 0.005997001499250375,
+   "q_by_count": 0.018609959089719207,
+   "holm_count": false,
+   "p_strength": 0.0399800099950025,
+   "q_bh_strength": 0.2798600699650175,
+   "q_by_strength": 0.8684647575202298,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.4479694410936872
+  },
+  {
+   "pattern": "(Cross_Incomplete_NoPressure Shot_Goal_NoPressure)",
+   "level": 1,
+   "N": 8,
+   "ci": [
+    934,
+    2736
+   ],
+   "strength": 2.9634788702415498,
+   "p_count": 0.008995502248875561,
+   "q_bh_count": 0.05397301349325337,
+   "q_by_count": 0.16748963180747287,
+   "holm_count": false,
+   "p_strength": 0.13693153423288357,
+   "q_bh_strength": 0.2798600699650175,
+   "q_by_strength": 0.8684647575202298,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.5595094491355046
+  },
+  {
+   "pattern": "(Cross_Incomplete_Pressure Shot_Goal_NoPressure)",
+   "level": 1,
+   "N": 6,
+   "ci": [
+    1569,
+    3570
+   ],
+   "strength": 2.8502133245621675,
+   "p_count": 0.06096951524237881,
+   "q_bh_count": 0.19590204897551225,
+   "q_by_count": 0.6079253302641608,
+   "holm_count": false,
+   "p_strength": 0.1089455272363818,
+   "q_bh_strength": 0.2798600699650175,
+   "q_by_strength": 0.8684647575202298,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.605589063128267
+  },
+  {
+   "pattern": "(Cross_Incomplete_NoPressure Challenge_Pressure)",
+   "level": 1,
+   "N": 3,
+   "ci": [
+    1101,
+    1301
+   ],
+   "strength": 2.5537912802300995,
+   "p_count": 0.07746126936531735,
+   "q_bh_count": 0.19590204897551225,
+   "q_by_count": 0.6079253302641608,
+   "holm_count": false,
+   "p_strength": 0.051974012993503245,
+   "q_bh_strength": 0.2798600699650175,
+   "q_by_strength": 0.8684647575202298,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.7751909931644552
+  },
+  {
+   "pattern": "(Pass_Complete_Pressure Challenge_Pressure)",
+   "level": 1,
+   "N": 5,
+   "ci": [
+    4972,
+    5072
+   ],
+   "strength": 2.692388825265296,
+   "p_count": 0.09495252373813093,
+   "q_bh_count": 0.19590204897551225,
+   "q_by_count": 0.6079253302641608,
+   "holm_count": false,
+   "p_strength": 0.24187906046976512,
+   "q_bh_strength": 0.3225054139596868,
+   "q_by_strength": 1.0,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.6849215922798553
+  },
+  {
+   "pattern": "(Pass_Complete_Anticipation Pass_Complete_NoPressure)",
+   "level": 1,
+   "N": 7,
+   "ci": [
+    2903,
+    3337
+   ],
+   "strength": 3.0152661002838914,
+   "p_count": 0.09795102448775612,
+   "q_bh_count": 0.19590204897551225,
+   "q_by_count": 0.6079253302641608,
+   "holm_count": false,
+   "p_strength": 0.37181409295352325,
+   "q_bh_strength": 0.4056153741311163,
+   "q_by_strength": 1.0,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.5395657418576598
+  },
+  {
+   "pattern": "(Pass_Complete_Pressure Shot_Goal_NoPressure)",
+   "level": 1,
+   "N": 3,
+   "ci": [
+    2837,
+    2869
+   ],
+   "strength": 2.5954668045974123,
+   "p_count": 0.17491254372813594,
+   "q_bh_count": 0.29985007496251875,
+   "q_by_count": 0.9304979544859605,
+   "holm_count": false,
+   "p_strength": 0.1024487756121939,
+   "q_bh_strength": 0.2798600699650175,
+   "q_by_strength": 0.8684647575202298,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.7465219139525533
+  },
+  {
+   "pattern": "(Pass_Complete_NoPressure Challenge_Pressure)",
+   "level": 1,
+   "N": 4,
+   "ci": [
+    1735,
+    1768
+   ],
+   "strength": 3.1551341020968535,
+   "p_count": 0.30834582708645675,
+   "q_bh_count": 0.4625187406296851,
+   "q_by_count": 1.0,
+   "holm_count": false,
+   "p_strength": 0.3023488255872064,
+   "q_bh_strength": 0.3628185907046476,
+   "q_by_strength": 1.0,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.4970245275432248
+  },
+  {
+   "pattern": "(Pass_Complete_LooseBall Pass_Complete_NoPressure)",
+   "level": 1,
+   "N": 3,
+   "ci": [
+    4338,
+    4371
+   ],
+   "strength": 2.857372006056598,
+   "p_count": 0.3823088455772114,
+   "q_bh_count": 0.5097451274362819,
+   "q_by_count": 1.0,
+   "holm_count": false,
+   "p_strength": 0.1889055472263868,
+   "q_bh_strength": 0.28335832083958024,
+   "q_by_strength": 0.8793205669892327,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.6020908725371934
+  },
+  {
+   "pattern": "(Pass_Complete_NoPressure Pass_Complete_LooseBall)",
+   "level": 1,
+   "N": 3,
+   "ci": [
+    2803,
+    2836
+   ],
+   "strength": 2.829995412798481,
+   "p_count": 0.4352823588205897,
+   "q_bh_count": 0.5223388305847076,
+   "q_by_count": 1.0,
+   "holm_count": false,
+   "p_strength": 0.16991504247876063,
+   "q_bh_strength": 0.28335832083958024,
+   "q_by_strength": 0.8793205669892327,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.6163650985122637
+  },
+  {
+   "pattern": "(Pass_Complete_Pressure Pass_Complete_NoPressure)",
+   "level": 1,
+   "N": 3,
+   "ci": [
+    2102,
+    2102
+   ],
+   "strength": 5.620700302375635,
+   "p_count": 0.8980509745127436,
+   "q_bh_count": 0.958520739630185,
+   "q_by_count": 1.0,
+   "holm_count": false,
+   "p_strength": 0.13993003498250875,
+   "q_bh_strength": 0.2798600699650175,
+   "q_by_strength": 0.8684647575202298,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.22505026135906714
+  },
+  {
+   "pattern": "(Pass_Complete_NoPressure Pass_Complete_Pressure)",
+   "level": 1,
+   "N": 5,
+   "ci": [
+    5705,
+    5739
+   ],
+   "strength": 2.7299895042180804,
+   "p_count": 0.9585207396301849,
+   "q_bh_count": 0.958520739630185,
+   "q_by_count": 1.0,
+   "holm_count": false,
+   "p_strength": 0.7091454272863568,
+   "q_bh_strength": 0.7091454272863568,
+   "q_by_strength": 1.0,
+   "holm_strength": false,
+   "p_emp_strength_pooled": 0.6652191395255328
+  }
+ ],
+ "serial_check": "identical to serial calibrate() (189s)",
+ "serial_default_kept_fdr": [
+  {
+   "pattern": "(Cross_Incomplete_NoPressure Shot_Goal_Pressure)",
+   "N": 14,
+   "p_emp": 0.0004997501249375312,
+   "q_bh": 0.005997001499250375,
+   "q_by": 0.018609959089719207,
+   "holm": false
+  }
+ ],
+ "serial_default_counts": {
+  "detected": 12,
+  "n_bh": 1,
+  "n_by": 1,
+  "n_holm": 0
+ }
+}

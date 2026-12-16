@@ -1,0 +1,69 @@
+{
+  "version": "0.1.17",
+  "rows": [
+    {
+      "group": "Goals",
+      "regime": "advisor rule (freq_exclude=1.5)",
+      "lag0": 22,
+      "lag0_s": 0.1,
+      "excluded": [
+        "Interception"
+      ],
+      "lag1": 12,
+      "lag1_s": 0.1
+    },
+    {
+      "group": "Goals",
+      "regime": "THEME goals/non-goals set",
+      "lag0": 15,
+      "lag0_s": 0.0,
+      "excluded": [
+        "Interception",
+        "Pass_Complete_NoPressure"
+      ],
+      "lag1": 6,
+      "lag1_s": 0.0
+    },
+    {
+      "group": "Goals",
+      "regime": "no exclusion",
+      "lag0": 266,
+      "lag0_s": 4.5,
+      "excluded": [],
+      "lag1": 25,
+      "lag1_s": 0.3
+    },
+    {
+      "group": "NonGoals",
+      "regime": "advisor rule (freq_exclude=1.5)",
+      "lag0": 103,
+      "lag0_s": 1.6,
+      "excluded": [
+        "Interception"
+      ],
+      "lag1": 57,
+      "lag1_s": 1.1
+    },
+    {
+      "group": "NonGoals",
+      "regime": "THEME goals/non-goals set",
+      "lag0": 79,
+      "lag0_s": 0.9,
+      "excluded": [
+        "Interception",
+        "Pass_Complete_NoPressure"
+      ],
+      "lag1": 37,
+      "lag1_s": 0.5
+    },
+    {
+      "group": "NonGoals",
+      "regime": "no exclusion",
+      "lag0": 1769,
+      "lag0_s": 406.7,
+      "excluded": [],
+      "lag1": 86,
+      "lag1_s": 6.8
+    }
+  ]
+}

@@ -86,10 +86,9 @@ def make_dataset(spec: SyntheticSpec):
         events.sort()
         obs.append(Observation(name=f"syn{s}", start=0, end=spec.T, events=events))
 
-    truth = "(" * (len(spec.planted) - 1)
     # build the expected signature the same way Pattern.signature would (left-assoc)
     labels = [lbl for lbl, _ in spec.planted]
-    sig = labels[0]
+    sig = labels[0] if labels else ""        # a null dataset (planted=[]) has no truth
     for lbl in labels[1:]:
         sig = f"({sig} {lbl})"
     return obs, sig

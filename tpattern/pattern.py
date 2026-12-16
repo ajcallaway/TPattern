@@ -3,9 +3,10 @@ The T-pattern data structure.
 =============================
 
 A T-pattern is a **binary tree**. This mirrors how Magnusson (2000) builds
-patterns: never more than two things are joined at once. Bigger patterns are
-made by joining a pattern to another pattern (or single event), so the tree
-grows one critical-interval relationship at a time.
+patterns: never more than two things are joined at once. In this engine a bigger
+pattern is made by joining a detected pattern to a single event type on either
+side, so the tree grows one critical-interval relationship, and one leaf, at a
+time (two multi-event patterns are not joined; see detect.py).
 
     Level 0 (a "terminal"):   a single event type, e.g.  Challenge_Pressure
     Level 1:                  (A B)         two events linked by a critical interval
@@ -71,6 +72,7 @@ class Pattern:
 
     @property
     def is_terminal(self) -> bool:
+        """True for a single event type (a leaf, level 0); False for a composite."""
         return self.left is None and self.right is None
 
     # ----------------------------------------------------------- tree geometry

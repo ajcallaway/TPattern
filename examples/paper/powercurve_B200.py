@@ -8,7 +8,8 @@ across the replicates the Wilson intervals are computed from.
 
 Usage: powercurve_B200.py <worker> <of>     (the paper used 4 workers)
 """
-import json, sys, time
+from pathlib import Path
+import json, os, sys, time
 import tpattern
 from tpattern import Config, calibrate
 from tpattern.synthetic import SyntheticSpec, make_dataset
@@ -16,7 +17,9 @@ from tpattern.synthetic import SyntheticSpec, make_dataset
 W, OF = int(sys.argv[1]), int(sys.argv[2])
 B, K = 200, 100
 FRACS = [0.03, 0.05, 0.06, 0.07, 0.10, 0.13, 0.15, 0.20]
-OUT = f'results/powercurve_B200_w{W}.json'
+ROOT = Path(__file__).resolve().parents[2]
+OUT = f'{ROOT}/results/powercurve_B200_w{W}.json'
+os.makedirs(f'{ROOT}/results', exist_ok=True)
 N_SEQ, T, TYPES, RATE, JIT, LAG, SEED = 300, 6000, 8, 2.5, 200, 1500, 7
 
 def recover(frac, k):

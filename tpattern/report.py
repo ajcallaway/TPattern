@@ -24,8 +24,6 @@ import csv
 import math
 import os
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.transforms import blended_transform_factory
 
@@ -186,7 +184,7 @@ def patterns_table(source, outfile: str | None = None, ci_unit: str = "ms",
         rows.sort(key=lambda r: (r[key], -r["N"]))
 
     if outfile:
-        with open(outfile, "w", newline="") as fh:
+        with open(outfile, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()) if rows else ["pattern"])
             w.writeheader()
             w.writerows(rows)
@@ -262,11 +260,16 @@ def _patterns_of(source):
     return [p for p in source if p.level >= 1]
 
 
-def _write_csv(rows, outfile):
+def _write_csv(rows, outfile) -> bool:
+    """Write `rows` to `outfile`; returns True if a file was written (none when
+    there are no rows, so callers can drop the path rather than point at a file
+    that does not exist)."""
     if outfile and rows:
-        with open(outfile, "w", newline="") as fh:
+        with open(outfile, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
             w.writeheader(); w.writerows(rows)
+        return True
+    return False
 
 
 def pattern_durations(source, outfile: str | None = None):
@@ -384,12 +387,12 @@ def report(source, outdir: str, *, ci_unit: str = "ms", title: str = "T-pattern 
 
     # extra default tables (nothing hidden): per-occurrence durations, event-type
     # roles, connections, and — if the raw observations are passed — a data summary.
-    written["durations"] = os.path.join(outdir, "pattern_durations.csv")
-    pattern_durations(source, written["durations"])
-    written["roles"] = os.path.join(outdir, "event_type_roles.csv")
-    event_type_roles(source, written["roles"])
-    written["connections"] = os.path.join(outdir, "connections.csv")
-    connections(source, written["connections"])
+    for key, fname, fn in (("durations", "pattern_durations.csv", pattern_durations),
+                           ("roles", "event_type_roles.csv", event_type_roles),
+                           ("connections", "connections.csv", connections)):
+        path = os.path.join(outdir, fname)
+        if fn(source, path):          # only report a path that was actually written
+            written[key] = path
     if observations is not None:
         written["data_summary"] = os.path.join(outdir, "data_summary.csv")
         data_summary(observations, written["data_summary"])
@@ -415,7 +418,7 @@ def report(source, outdir: str, *, ci_unit: str = "ms", title: str = "T-pattern 
 
     # short text summary
     written["summary"] = os.path.join(outdir, "SUMMARY.txt")
-    with open(written["summary"], "w") as fh:
+    with open(written["summary"], "w", encoding="utf-8") as fh:
         fh.write(f"{title}\n{'=' * len(title)}\n\n")
         fh.write(f"patterns (level >= 1): {len(patterns)}\n")
         if calibrated:

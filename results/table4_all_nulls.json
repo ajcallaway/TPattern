@@ -1,0 +1,51 @@
+{
+  "version": "0.1.16",
+  "B200_SEPARATED_profile": {
+    "detected": 83,
+    "survivors": 0
+  },
+  "B200_SEPARATED_rotation": {
+    "detected": 83,
+    "survivors": 83
+  },
+  "B200_SEPARATED_shuffle": {
+    "detected": 83,
+    "survivors": 83
+  },
+  "B200_CO-LOCATED_profile": {
+    "detected": 210,
+    "survivors": 22
+  },
+  "B200_CO-LOCATED_rotation": {
+    "detected": 210,
+    "survivors": 208
+  },
+  "B200_CO-LOCATED_shuffle": {
+    "detected": 210,
+    "survivors": 23
+  },
+  "B2000_SEPARATED_profile": {
+    "detected": 83,
+    "survivors": 0
+  },
+  "B2000_SEPARATED_rotation": {
+    "detected": 83,
+    "survivors": 83
+  },
+  "B2000_SEPARATED_shuffle": {
+    "detected": 83,
+    "survivors": 83
+  },
+  "B2000_CO-LOCATED_profile": {
+    "detected": 210,
+    "survivors": 22
+  },
+  "B2000_CO-LOCATED_rotation": {
+    "detected": 210,
+    "survivors": 208
+  },
+  "B2000_CO-LOCATED_shuffle": {
+    "detected": 210,
+    "survivors": 24
+  }
+}

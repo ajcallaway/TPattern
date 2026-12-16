@@ -1,0 +1,111 @@
+{
+  "worker": 2,
+  "of": 6,
+  "version": "0.1.16",
+  "B": 200,
+  "elapsed_s": 2332.9,
+  "rows": [
+    {
+      "seed": 1002,
+      "detected": 84,
+      "fdr": 3,
+      "fwer": 0
+    },
+    {
+      "seed": 1008,
+      "detected": 52,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1014,
+      "detected": 64,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1020,
+      "detected": 81,
+      "fdr": 2,
+      "fwer": 0
+    },
+    {
+      "seed": 1026,
+      "detected": 63,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1032,
+      "detected": 88,
+      "fdr": 1,
+      "fwer": 0
+    },
+    {
+      "seed": 1038,
+      "detected": 87,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1044,
+      "detected": 103,
+      "fdr": 1,
+      "fwer": 0
+    },
+    {
+      "seed": 1050,
+      "detected": 54,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1056,
+      "detected": 68,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1062,
+      "detected": 88,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1068,
+      "detected": 73,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1074,
+      "detected": 62,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1080,
+      "detected": 36,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1086,
+      "detected": 79,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1092,
+      "detected": 54,
+      "fdr": 0,
+      "fwer": 0
+    },
+    {
+      "seed": 1098,
+      "detected": 82,
+      "fdr": 0,
+      "fwer": 0
+    }
+  ]
+}

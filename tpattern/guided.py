@@ -46,11 +46,11 @@ class GuidedResult:
     recommendation: str = ""
     survivors: list = field(default_factory=list)   # [{pattern, N, q}] surviving FDR
     calibration: object = None                      # the CalibrationResult (for re-plotting)
-    ci_unit: str = ""
+    ci_unit: str = "ms"
 
 
 def run_analysis(path, *, observation="observation", event="event", start="start",
-                 obs_start=None, obs_end=None, time_unit="s",
+                 obs_start="obs_start", obs_end="obs_end", time_unit="s",
                  null="profile", min_lag=1, B=200, q_target=0.05, alpha=0.005,
                  seed=20260714, outdir="tpattern_output", title="T-pattern analysis",
                  build_event_from=None):
@@ -74,8 +74,9 @@ def run_analysis(path, *, observation="observation", event="event", start="start
                        seed=seed)
 
     Path(outdir).mkdir(parents=True, exist_ok=True)
-    written = report(result, outdir, title=title,
-                     ci_unit=" ms" if time_unit == "ms" else " s")
+    # every time inside the package is in milliseconds whatever the input unit
+    # (read_table rescales seconds on the way in), so the reported unit is fixed
+    written = report(result, outdir, title=title, ci_unit="ms")
 
     # an Excel-friendly copy of the surviving patterns (falls back to CSV-only)
     xlsx = _write_excel(result, q_target, Path(outdir) / "results.xlsx")
@@ -83,7 +84,7 @@ def run_analysis(path, *, observation="observation", event="event", start="start
         written["excel"] = xlsx
 
     methods = methods_text(cfg, observations=obs, calibration=result)
-    Path(outdir, "METHODS.txt").write_text(methods)
+    Path(outdir, "METHODS.txt").write_text(methods, encoding="utf-8")
     written["methods"] = str(Path(outdir, "METHODS.txt"))
 
     survivors = [{"pattern": str(c.pattern), "N": c.N, "q": round(c.fdr_q, 4)}
@@ -93,7 +94,7 @@ def run_analysis(path, *, observation="observation", event="event", start="start
         outdir=outdir, files=written,
         n_detected=len(result.real), n_survivors=len(result.kept("fdr")),
         methods=methods, recommendation=rec, survivors=survivors,
-        calibration=result, ci_unit=" ms" if time_unit == "ms" else " s")
+        calibration=result, ci_unit="ms")
 
 
 def _write_excel(result, q_target, path):
@@ -114,7 +115,7 @@ def _write_excel(result, q_target, path):
     except Exception:
         csv_path = path.with_suffix(".csv")
         if rows:
-            with open(csv_path, "w", newline="") as fh:
+            with open(csv_path, "w", newline="", encoding="utf-8") as fh:
                 w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
                 w.writeheader(); w.writerows(rows)
             return str(csv_path)
@@ -203,7 +204,7 @@ def launch():
         if not path:
             return
         state["path"] = path
-        with open(path, newline="") as fh:
+        with open(path, newline="", encoding="utf-8-sig") as fh:
             reader = _csv.reader(fh)
             header = next(reader, [])
             row2 = next(reader, [])

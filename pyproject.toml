@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tpattern"
-version = "0.1.19"
+version = "0.1.20"
 description = "Open, auditable temporal & sequential pattern analysis (T-patterns) for sport and behaviour"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -43,6 +43,7 @@ Repository = "https://github.com/ajcallaway/TPattern"
 
 [tool.setuptools]
 packages = ["tpattern"]
+include-package-data = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

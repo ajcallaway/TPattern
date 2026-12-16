@@ -1,11 +1,13 @@
 """Re-render tutorial Figure 2 from the saved B=2000 correct-load calibration."""
 import pickle, sys, os
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import tpattern
 from tpattern.viz import support_profile
 
-PKL = '/Users/acallaway/Documents/Research/tpattern/results/nongoals_B2000_correctload.pkl'
-OUT = '/Users/acallaway/Documents/Research/tpattern/results/figs'
+PKL = f'{ROOT}/results/nongoals_B2000_correctload.pkl'
+OUT = f'{ROOT}/results/figs'
 os.makedirs(OUT, exist_ok=True)
 res = pickle.load(open(PKL, 'rb'))
 print("tpattern", tpattern.__version__)

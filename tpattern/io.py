@@ -123,12 +123,15 @@ CHECKS: dict[str, dict[str, str]] = {
     "W13": {"severity": "W", "condition": "Two or more event labels differ only by capitalisation or spacing.",
             "fix": "They are counted as different events. Merge them if they mean the same thing.",
             "example": "Pass and pass -> both Pass"},
-    "W14": {"severity": "W", "condition": "Some events fall outside their observation's window, or a window has end at or before start.",
+    "W14": {"severity": "W", "condition": "Some events fall outside their observation's window, or a window ends before it starts.",
             "fix": "Check the obs_start / obs_end columns; the window should contain all of the observation's events.",
             "example": "event at 620 with window 0-600 -> set obs_end >= 620"},
     "W15": {"severity": "W", "condition": "The time values look like they might be in the other unit.",
             "fix": "Check time_unit: pass \"s\" for seconds or \"ms\" for milliseconds.",
             "example": "read_table(\"events.csv\", time_unit=\"s\")"},
+    "W16": {"severity": "W", "condition": "A window or end column you named is not in the file, so the window was taken from the events instead.",
+            "fix": "Check the column name, or leave obs_start / obs_end / end unset to take the window from the first and last event.",
+            "example": "read_table(\"events.csv\", obs_start=\"Possession Start\", obs_end=\"Possession End\")"},
     "I20": {"severity": "I", "condition": "Some observations have fewer than two events.",
             "fix": "None needed. They set the baseline event rates but cannot themselves contain a pattern; the Methods text reports both counts.",
             "example": "Methods reports \"163 observations, 131 with >=2 events\""},
@@ -250,12 +253,15 @@ def _example_rows(rows: list[int]) -> str:
     return shown
 
 
+_DEFAULT_COLS = {"end": "end", "obs_start": "obs_start", "obs_end": "obs_end"}
+
+
 def read_table(path: str | Path, *, observation: str = "observation",
                event: str = "event", start: str = "start",
                end: str | None = "end", obs_start: str | None = "obs_start",
                obs_end: str | None = "obs_end", build_event_from: list[str] | None = None,
                time_unit: str = "s", sep: str = ",",
-               check: bool = True, report: bool = True) -> list[Observation]:
+               check: bool = True, report: bool | str = True) -> list[Observation]:
     """Read a plain event table (one row per event) into a list of observations.
 
     This is the software-agnostic way in: any tool — OpenTag, SportsCode, a
@@ -288,9 +294,10 @@ def read_table(path: str | Path, *, observation: str = "observation",
         milliseconds, so seconds are multiplied by 1000.
     check : bool
         Run the data checks (default on). See :data:`CHECKS` and Appendix A.
-    report : bool
+    report : bool or "all"
         Print the plain-language report when a check finds something (default on).
-        A clean file prints nothing. Blocking (``E``) problems are always raised as
+        A clean file prints nothing, and information-only (``I``) notes are printed
+        only with ``report="all"``. Blocking (``E``) problems are always raised as
         :class:`DataFormatError` whatever this is set to.
 
     Raises
@@ -330,8 +337,8 @@ def read_table(path: str | Path, *, observation: str = "observation",
             print(rep.render())
 
     # --- E02: the whole file read as one column => wrong separator ---
-    if check and len(fieldnames) == 1 and (";" in fieldnames[0] or "\t" in fieldnames[0]):
-        guess = ";" if ";" in fieldnames[0] else "a tab"
+    if check and len(fieldnames) == 1 and any(c in fieldnames[0] for c in (";", "\t", "|")):
+        guess = ";" if ";" in fieldnames[0] else "|" if "|" in fieldnames[0] else "a tab"
         rep.add("E02", f"the file read as a single column ({fieldnames[0]!r}); it "
                        f"looks separated by {guess}, not commas")
         finish_or_raise()
@@ -348,6 +355,27 @@ def read_table(path: str | Path, *, observation: str = "observation",
             rep.add("E01", f"no column called {c!r}. Columns found: "
                            f"{sorted(cols)}{hint}")
         finish_or_raise()
+
+    # --- W16: a window / end column the caller named is not in the file ---
+    # The defaults ("end", "obs_start", "obs_end") fall back silently, by design: a
+    # three-column file is complete. A name the caller supplied is a statement about
+    # the file, so its absence is reported and the column is then ignored.
+    if check:
+        named_missing = [(arg, name) for arg, name in
+                         (("end", end), ("obs_start", obs_start), ("obs_end", obs_end))
+                         if name and name != _DEFAULT_COLS[arg] and name not in cols]
+        if named_missing:
+            lst = ", ".join(f"{arg}={name!r}" for arg, name in named_missing)
+            rep.add("W16", f"the column(s) you named are not in the file ({lst}); the "
+                           f"observation window was taken from the events instead. "
+                           f"Columns found: {sorted(cols)}")
+            for arg, _ in named_missing:
+                if arg == "end":
+                    end = None
+                elif arg == "obs_start":
+                    obs_start = None
+                else:
+                    obs_end = None
 
     # --- E03: header but no data ---
     if check and not rows:
@@ -382,7 +410,7 @@ def read_table(path: str | Path, *, observation: str = "observation",
             continue
         try:
             t = int(round(float(r[start]) * scale))
-        except (ValueError, TypeError, KeyError):
+        except (ValueError, TypeError, KeyError, OverflowError):
             bad_time.append(i)
             if len(bad_time_examples) < 2:
                 bad_time_examples.append(f"row {i} '{str(r.get(start))[:20]}'")
@@ -398,13 +426,13 @@ def read_table(path: str | Path, *, observation: str = "observation",
         if end and r.get(end) not in (None, ""):
             try:
                 ends_by_obs[obs_id].append(int(round(float(r[end]) * scale)))
-            except ValueError:
+            except (ValueError, TypeError, OverflowError):
                 pass
         if obs_start and obs_end and obs_id not in window_by_obs:
             try:
                 window_by_obs[obs_id] = (int(round(float(r[obs_start]) * scale)),
                                          int(round(float(r[obs_end]) * scale)))
-            except (ValueError, TypeError, KeyError):
+            except (ValueError, TypeError, KeyError, OverflowError):
                 pass
 
     rep.rows_used = used
@@ -475,22 +503,24 @@ def read_table(path: str | Path, *, observation: str = "observation",
         if bad_window or out_of_window:
             bits = []
             if bad_window:
-                bits.append(f"{bad_window} observation(s) have a window ending at or "
-                            f"before it starts")
+                bits.append(f"{bad_window} observation(s) have a window ending before "
+                            f"it starts")
             if out_of_window:
                 bits.append(f"{out_of_window} event(s) fall outside their window")
             rep.add("W14", "; ".join(bits))
         # W15: time unit looks wrong
         all_t = [t for evs in rows_by_obs.values() for t, _ in evs]
         if all_t:
-            hi = max(all_t)
+            hi = max(all_t)                 # internal milliseconds
+            hi_native = hi / scale          # back in the file's own unit
             if time_unit == "ms" and hi < 1000 and len(all_t) > 5:
                 rep.add("W15", f"with time_unit='ms', every event falls in under one "
                                f"second (largest time {hi} ms); the times may really be "
                                f"in seconds")
-            elif time_unit == "s" and hi > 1_000_000:
+            elif time_unit == "s" and hi_native > 1_000_000:
                 rep.add("W15", f"with time_unit='s', the times run very large (up to "
-                               f"{hi} s, over 11 days); they may really be in milliseconds")
+                               f"{hi_native:.0f} s, over 11 days); they may really be in "
+                               f"milliseconds")
 
         # I20: observations too small to host a pattern
         tiny = sum(1 for o in sample if len(o.events) < 2)
@@ -523,6 +553,11 @@ def read_table(path: str | Path, *, observation: str = "observation",
         if adj and same / adj >= 0.10:
             rep.add("I23", f"{same / adj:.0%} of neighbouring events share an identical "
                            f"time; their order is undefined at that resolution")
+        # I24: exact duplicate rows (same observation, event and time)
+        if dup_rows:
+            rep.add("I24", f"{len(dup_rows)} row(s) repeat an earlier row exactly (same "
+                           f"observation, event and time; e.g. {_example_rows(dup_rows)}); "
+                           f"identical same-time events are counted once by default")
 
     finish_or_raise()
     return sample
@@ -567,8 +602,8 @@ def read_observation(path: str | Path) -> Observation:
         if tok_time.lower() == "time":  # header row
             continue
         try:
-            t = int(tok_time)
-        except ValueError:
+            t = int(round(float(tok_time)))      # THEME files are whole ms; "1234.0" is accepted
+        except (ValueError, OverflowError):
             continue
 
         if tok_event == START_MARKER:
@@ -631,13 +666,13 @@ def read_sofcoder(path: str | Path, *, dataname: str = "DATANAME",
             parts = line.split(None, 2)   # DATANAME, T, Events (Events holds no spaces)
         return [p.strip() for p in parts]
 
-    with open(path, newline="") as fh:
+    with open(path, newline="", encoding="utf-8-sig") as fh:
         lines = [ln.strip() for ln in fh if ln.strip()]
     if not lines:
         return []
 
     header = [h.lower() for h in split_row(lines[0])]
-    if dataname.lower() in header and events.lower() in header:
+    if all(c.lower() in header for c in (dataname, t, events)):
         di, ti, ei = (header.index(dataname.lower()), header.index(t.lower()),
                       header.index(events.lower()))
         body = lines[1:]

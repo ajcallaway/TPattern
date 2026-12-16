@@ -1,0 +1,13 @@
+{
+  "n": 100,
+  "strat": 37,
+  "pooled": 0,
+  "holm": 1,
+  "levels": 5.33,
+  "det": 75.9,
+  "strata": 533,
+  "strata_with_survivor": 43,
+  "hypotheses": 7590,
+  "survivors": 71,
+  "version": "0.1.17"
+}

@@ -4,12 +4,14 @@ Eight planting levels, 100 simulations each, 95% Wilson bands. No title (the
 caption does that job); colour-blind-safe pairing; PNG and SVG at 600 dpi.
 """
 import json, glob, math
+from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+ROOT = Path(__file__).resolve().parents[2]
 
 rows = []
-for f in sorted(glob.glob('/Users/acallaway/Documents/Research/tpattern/results/powercurve_B200_w*.json')):
+for f in sorted(glob.glob(f'{ROOT}/results/powercurve_B200_w*.json')):
     rows += json.load(open(f))['rows']
 rows.sort(key=lambda r: r['meanN'])
 
@@ -54,7 +56,7 @@ ax.spines[["top", "right"]].set_visible(False)
 ax.legend(fontsize=8.0, frameon=False, loc="upper left", handlelength=2.1)
 fig.tight_layout()
 
-out = '/Users/acallaway/Documents/Research/tpattern/results/figs/validation_fig3_powercurve'
+out = f'{ROOT}/results/figs/validation_fig3_powercurve'
 for ext in ("png", "svg"):
     fig.savefig(f"{out}.{ext}", dpi=600, bbox_inches="tight")
 print("wrote", out + ".png / .svg")

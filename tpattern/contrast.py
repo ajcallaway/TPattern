@@ -14,6 +14,10 @@ interval. The output feeds `forest_plot` directly.
 
 `group_of` is either a dict {observation_name: label} or a callable taking an
 Observation and returning its label. Exactly two groups are compared.
+
+The Fisher p-values are per pattern and uncorrected for the number of patterns
+compared, and the forest plot marks a pattern on its raw 95% interval; treat the
+contrast as descriptive, or apply your own correction across the rows.
 """
 
 from __future__ import annotations

@@ -84,7 +84,7 @@ def within_type_diagnostics(observations, min_count: int = 20) -> list[TypeDiagn
         # observed nonzero counts, the rest stay 0.
         cc = np.array(counts[ev] + [0] * (n_obs_total - len(counts[ev])))
         mean = cc.mean()
-        var = cc.var(ddof=1)
+        var = cc.var(ddof=1) if n_obs_total > 1 else float("nan")
         disp = var / mean if mean > 0 else float("nan")
         # chi-square test that dispersion == 1 (var == mean): statistic
         # (n_obs-1)*D ~ chi2_{n_obs-1} under Poisson.

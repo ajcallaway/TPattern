@@ -1,8 +1,16 @@
-"""Unified synthetic validation for the paper: one canonical configuration drives
-the recovery power curve (Table 2 / Figure 4), the per-analysis false-positive rate
-and its CI, and the two null regimes (Table 4). Dumps every number to JSON.
+"""Quick, approximate synthetic check: a power curve, a per-analysis false-positive
+rate and the two null regimes from one configuration, dumped to JSON.
 
-Run: python validate_synthetic.py   (slow: ~10-15 min)
+This is NOT the generator of the validation paper's Table 2 or Table 3. Those come
+from examples/paper/powercurve_B200.py (Table 2 panel A, Figure 2; K = 100 with the
+seeds of Supplementary Table S1), fp_strata.py (Table 2 panel B) and
+null_regimes_study.py (Table 3; the four-type generator, 25 datasets per cell). This
+script runs K = 20 per point with a fixed calibration seed and a one-dataset view of
+each null regime, so its percentages differ from the paper's by sampling error (up
+to about 15 points on the power curve).
+
+Run: python validate_synthetic.py   (the power curve takes ~15 min; the 100-dataset
+false-positive arm is slow, hours on one core, so pass --nulls 10 for a smoke test)
 """
 import argparse
 import json

@@ -150,14 +150,13 @@ def recommend(observations, *, min_count: int = 20,
             rationale=(f"{summ['n_non_uniform']} of {summ['n_types_tested']} event "
                        f"types deviated from uniform temporal placement "
                        f"(KS p<{uniformity_alpha}){ex_txt}, so the profile-preserving "
-                       f"null (N2) was used to isolate cross-event coupling from each "
-                       f"type's marginal timing; the rotation null (N1) is reported "
-                       f"alongside to quantify the marginal-timing contribution. The "
-                       f"two nulls also pose different questions: N1 tests whether any "
-                       f"temporal structure is present, N2 whether events are coupled "
-                       f"beyond their own timing (the usual T-pattern claim), so N2 is "
-                       f"recommended here; choose N1 if your question is only whether "
-                       f"structure exists."),
+                       f"null (N2) is recommended: it isolates cross-event coupling from "
+                       f"each type's marginal timing. The two nulls pose different "
+                       f"questions: N1 (rotation) tests whether any temporal structure is "
+                       f"present, N2 whether events are coupled beyond their own timing "
+                       f"(the usual T-pattern claim). Choose N1 if your question is only "
+                       f"whether structure exists; compare_nulls() runs both and reports "
+                       f"the difference."),
             plain=("<b>Testing patterns against chance — without being fooled by "
                    "timing.</b> Some actions naturally tend to happen at particular "
                    "points (for example, shots come late in a move), so two actions can "
@@ -171,14 +170,29 @@ def recommend(observations, *, min_count: int = 20,
                    "accidents of timing."),
             evidence={"frac_non_uniform": frac_nu, **summ},
         )
+    elif not summ.get("n_types_tested"):
+        null_choice = Choice(
+            "Null", "N2 profile-preserving (untested; too few occurrences)",
+            rationale=(f"No event type reached the {min_count} occurrences needed to test "
+                       f"its marginal temporal placement, so whether types have their own "
+                       f"timing could not be assessed. The profile-preserving null (N2) is "
+                       f"recommended as the conservative default, because it is valid "
+                       f"whether or not such timing exists; N1 (rotation) would be a fair "
+                       f"test only if it does not."),
+            plain=("<b>Testing patterns against chance.</b> Your dataset is too small to "
+                   "tell whether some actions naturally happen at particular points in a "
+                   "sequence, so we use the safer chance model, which guards against that "
+                   "possibility either way."),
+            evidence={"frac_non_uniform": frac_nu, **summ},
+        )
     else:
         null_choice = Choice(
-            "Null", "N1 rotation (N2 confirms)",
+            "Null", "N1 rotation (N2 would agree)",
             rationale=(f"Only {summ.get('n_non_uniform',0)} of "
                        f"{summ.get('n_types_tested',0)} event types showed marginal "
                        f"temporal structure, so the rotation (N1) and profile-preserving "
-                       f"(N2) nulls effectively coincide; N1 was used with N2 reported "
-                       f"to confirm equivalence."),
+                       f"(N2) nulls are expected to agree; N1 is recommended, and "
+                       f"compare_nulls() will show whether N2 confirms it."),
             plain=("How we test against chance: your actions are fairly evenly spread "
                    "in time, so we compare each pattern to simple time-shifted copies "
                    "of your data — a fair test when timing isn't skewed."),
@@ -189,14 +203,16 @@ def recommend(observations, *, min_count: int = 20,
     res = _resolution_stats(observations)
     stf = res["same_timestamp_frac"]
     gap = res["min_nonzero_gap"]
-    if stf > 0.10:
+    gap_txt = (f"{gap} ms minimum non-zero gap" if gap is not None
+               else "no two events at different times")
+    if stf >= 0.10:
         lag_choice = Choice(
             "Minimum lag", "min_lag = 1 (require genuine lag)",
             rationale=(f"{stf:.0%} of consecutive events shared a timestamp at the "
-                       f"data's resolution ({gap} time-units minimum gap), so order "
-                       f"within a unit is undefined; a genuine lag was required "
-                       f"(min_lag=1) and same-unit co-occurrences were tabulated "
-                       f"separately as concurrency rather than sequence."),
+                       f"data's resolution ({gap_txt}), so order within a timestamp is "
+                       f"undefined; requiring a genuine lag (min_lag=1) is recommended, "
+                       f"so that same-timestamp pairs are read as co-occurrence rather "
+                       f"than sequence and are excluded from directional patterns."),
             plain=(f"<b>Is it a sequence, or two things happening at once?</b> "
                    f"{stf:.0%} of your events share the exact same timestamp — coded at "
                    f"the same instant (e.g. the same video frame). <i>Why this "
@@ -216,7 +232,8 @@ def recommend(observations, *, min_count: int = 20,
         lag_choice = Choice(
             "Minimum lag", "min_lag = 0 (concurrency negligible)",
             rationale=(f"Only {stf:.0%} of consecutive events shared a timestamp, so "
-                       f"concurrency is negligible and no minimum lag was imposed."),
+                       f"concurrency is negligible and no minimum lag is recommended "
+                       f"(min_lag=0)."),
             plain=(f"<b>Is it a sequence, or two things happening at once?</b> Only "
                    f"{stf:.0%} of your events share a timestamp, so their order is "
                    f"reliable — we can trust which came first — and every event is "
@@ -227,10 +244,11 @@ def recommend(observations, *, min_count: int = 20,
     # --- Error control ---
     err_choice = Choice(
         "Error control", "FDR primary, FWER reported",
-        rationale=(f"Across {n_obs} observations, pattern significance was calibrated "
-                   f"against the null and controlled by false-discovery rate "
-                   f"(Benjamini-Hochberg, q=0.05) for discovery, with family-wise "
-                   f"control (alpha=0.005) additionally reported for confirmatory claims."),
+        rationale=(f"Across {n_obs} observations, pattern significance is calibrated "
+                   f"against the surrogate null; false-discovery-rate control "
+                   f"(Benjamini-Hochberg, default q=0.05) is recommended for screening, "
+                   f"with family-wise control (Holm, default alpha=0.005) reported "
+                   f"alongside for confirmatory claims. Both are always computed."),
         plain=("<b>Guarding against false alarms.</b> When many patterns are tested at "
                "once, some will look 'significant' just by luck. We use the "
                "<b>false-discovery rate (FDR)</b> — a standard method that keeps the "
@@ -250,7 +268,11 @@ def recommend(observations, *, min_count: int = 20,
     threshold = 1.50
     totals: dict[str, int] = {}
     for o in observations:
-        for _, ev in o.events:
+        seen_pt: set = set()     # count collapsed (type, time) points, as the engine does
+        for t, ev in o.events:
+            if (ev, t) in seen_pt:
+                continue
+            seen_pt.add((ev, t))
             totals[ev] = totals.get(ev, 0) + 1
     means = {ev: totals[ev] / n_obs for ev in totals} if n_obs else {}
     frequent = sorted((ev for ev, m in means.items() if m > threshold),

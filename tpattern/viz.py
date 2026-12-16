@@ -13,7 +13,6 @@ from __future__ import annotations
 import statistics as _stat
 
 import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .pattern import Pattern
@@ -100,7 +99,8 @@ def pattern_dendrogram(pattern: Pattern, title: str | None = None,
 
     Leaves (event types) are labelled along the bottom in temporal order; each
     internal join shows its critical interval. `pattern.N` and significance can
-    be put in the title.
+    be put in the title. With `outfile` the figure is saved and closed; without
+    it the figure stays open on the returned Axes for the caller to show or save.
     """
     leaves: list = []
     pos: dict = {}

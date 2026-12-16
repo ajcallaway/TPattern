@@ -17,15 +17,18 @@ POOLED correction across all levels, and the size of the floor tie group.
 
 Usage: fp_strata.py <worker> <of> <n_datasets>
 """
-import json, sys, time
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+import json, os, sys, time
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import numpy as np
 import tpattern
 from tpattern import Config, Observation, calibrate
 
 W, OF, N = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 B = 200
-OUT = f'/Users/acallaway/Documents/Research/tpattern/results/fpstrata_w{W}.json'
+OUT = f'{ROOT}/results/fpstrata_w{W}.json'
+os.makedirs(f'{ROOT}/results', exist_ok=True)
 CENTRES = {"A": 200, "B": 400, "C": 600, "D": 800}   # the Table 4 generator
 
 def synth(seed, n_obs=100, T=1000, rate=1.2):

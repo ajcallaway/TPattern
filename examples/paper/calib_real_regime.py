@@ -19,7 +19,9 @@ misspecification of that model.
 Usage: calib_real_regime.py <group> <worker> <of> <K>
 """
 import json, sys, time
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import numpy as np
 import tpattern
 from tpattern import read_table, Config, calibrate
@@ -28,8 +30,8 @@ from tpattern.randomise import build_profiles, profile_surrogate
 GROUP, W, OF, K = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 B = int(sys.argv[5]) if len(sys.argv) > 5 else 200
 FILES = {"Goals": "worldcup_goals.csv", "NonGoals": "worldcup_nongoals.csv"}
-DATA = '/Users/acallaway/Documents/Research/tpattern/data'
-OUT = f'/Users/acallaway/Documents/Research/tpattern/results/realregime_{GROUP}_B{B}_w{W}.json'
+DATA = f'{ROOT}/data'
+OUT = f'{ROOT}/results/realregime_{GROUP}_B{B}_w{W}.json'
 
 real = read_table(f"{DATA}/{FILES[GROUP]}", obs_start="obs_start", obs_end="obs_end", time_unit="ms")
 profiles = build_profiles(real)

@@ -26,9 +26,11 @@ Settings (identical across the three groups; this is the whole configuration):
     random seed                20260714
 """
 import os
+from pathlib import Path
 from tpattern import read_table, Config, Engine, calibrate
+ROOT = Path(__file__).resolve().parents[1]
 
-DATA = os.path.expanduser("~/Documents/Research/tpattern/data")
+DATA = str(ROOT / "data")
 GROUPS = {"Goals": "worldcup_goals.csv",
           "Non-goals": "worldcup_nongoals.csv",
           "Def-recovery": "worldcup_defensive_recovery.csv"}

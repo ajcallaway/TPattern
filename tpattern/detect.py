@@ -25,8 +25,31 @@ Three THEME options handled here:
   * Completeness competition: a shorter pattern is discarded when it never
     occurs *outside* a longer detected pattern — i.e. all its occurrences are
     absorbed by a more complete pattern, so it carries no independent
-    information. This both matches Magnusson's "completeness" pruning and keeps
-    the hierarchy from proliferating redundant fragments.
+    information. This is an occurrence-based rule, applied after construction.
+    It is stricter than the rule Magnusson (2000) states for his Stage 2, which
+    drops a pattern that occurs equally often as a longer one whose event set
+    contains its own: here the occurrences themselves must nest, with no
+    condition on equal frequency, so a shorter pattern with the same N but
+    differently matched occurrences is kept.
+
+Three further points of construction are stated here because no manuscript
+sentence should be read as claiming otherwise:
+
+  * A pattern is extended by one event type at a time, on either side:
+    (A B) + C and A + (B C) are both searched, but two multi-event patterns are
+    never joined (((A B) (C D)) cannot form). Magnusson's Stage 1 treats "all
+    possible pairs" of detected patterns; this engine searches the one-type
+    extensions only, so every detected tree is a chain of depth length - 1.
+  * A type is not paired with itself at Level 1 ((A A) is not tested); a
+    repeated type enters only through a longer pattern, e.g. ((A B) A).
+  * The distinct-event rule holds within one occurrence of a pattern (the
+    token sets of the two sides are disjoint); it is not enforced between
+    different occurrences of the same pattern, so at Level 2 and above one
+    event record can take part in two occurrences of one pattern.
+  * Occurrence-equivalent patterns are collapsed by the set of event records they
+    cover, after construction; Magnusson merges patterns with an identical
+    "double series" of begin and end times as they are found. The record-set
+    rule is the stricter of the two (identical records imply identical series).
 """
 
 from __future__ import annotations
@@ -128,6 +151,26 @@ class Config:
     #                                        so it is pruned during the search.
     max_level: int = 8                # safety cap on hierarchy depth
 
+    def __post_init__(self):
+        """Reject values the engine would silently misuse."""
+        if not 0 < self.alpha < 1:
+            raise ValueError(f"alpha must be between 0 and 1, got {self.alpha!r}")
+        if self.min_occurrence < 1:
+            raise ValueError(f"min_occurrence must be at least 1, got {self.min_occurrence!r}")
+        if self.min_lag < 0:
+            raise ValueError(f"min_lag must be 0 or more, got {self.min_lag!r}")
+        if self.max_level < 1:
+            raise ValueError(f"max_level must be at least 1, got {self.max_level!r}")
+        if self.freq_exclude_mode not in ("per_observation", "theme_sd"):
+            raise ValueError(f"freq_exclude_mode must be 'per_observation' or 'theme_sd', "
+                             f"got {self.freq_exclude_mode!r}")
+        if self.lumping_factor is not None and not 0 <= self.lumping_factor <= 1:
+            raise ValueError(f"lumping_factor must be between 0 and 1 (0 or None = off), "
+                             f"got {self.lumping_factor!r}")
+        if self.min_samples_frac is not None and not 0 <= self.min_samples_frac <= 1:
+            raise ValueError(f"min_samples_frac must be a fraction between 0 and 1, "
+                             f"got {self.min_samples_frac!r}")
+
     def excluded_types(self, counts: dict, n_obs: int) -> set:
         """Which event types are barred from *building* patterns.
 
@@ -153,6 +196,10 @@ class Config:
         Manual list (if given) takes precedence over the automatic frequency
         rule — this mirrors THEME, where the analyst can override, and lets us
         reproduce the paper's Saved analysis by keeping Interception in.
+
+        Kept for callers of earlier versions; the engine itself uses
+        :meth:`excluded_types`, which also resolves ``freq_exclude_mode``. This
+        method applies the per-observation rule only.
         """
         if self.exclude_events is not None:
             return event in self.exclude_events
@@ -316,9 +363,13 @@ class Engine:
     def detect(self, verbose: bool = False) -> list[Pattern]:
         """Run the complete bottom-up detection and return all patterns.
 
-        Completeness competition is applied *per level*: a newly formed pattern
-        that is already absorbed by a longer pattern is not carried into the next
-        round, which both matches THEME's during-construction pruning and stops
+        Each level extends every pattern carried forward by one terminal on either
+        side (see the module docstring for what is and is not searched). Completeness
+        competition and the equivalence collapse are applied once, after the last
+        level, as Magnusson's Stage 2 is: a pattern formed at a level has the
+        greatest length so far and so cannot be absorbed by an earlier one, which is
+        why no per-level pruning is attempted. The remaining text of this docstring
+        describes the options and stops
         redundant fragments (e.g. loop repeats among frequent passes) from
         seeding an ever-growing frontier.
         """
@@ -371,7 +422,7 @@ class Engine:
                         new.append(combo)
                         # Lumping: if the pair is near-deterministic, drop the
                         # predictable component from the rest of the search.
-                        if lump is not None:
+                        if lump:          # None or 0 = off (0 would lump every pair)
                             if a.N and combo.N / a.N > lump and b.is_terminal:
                                 eliminated.add(b.event)
                             if b.N and combo.N / b.N > lump and a.is_terminal:
@@ -380,13 +431,10 @@ class Engine:
                 break
 
             composites.extend(new)
-            if self.cfg.completeness:
-                # Keep only new patterns that are NOT already absorbed by a
-                # longer retained pattern; those seed the next level.
-                retained = set(id(p) for p in self._completeness_competition(composites))
-                frontier = [p for p in new if id(p) in retained]
-            else:
-                frontier = new
+            # Every pattern in `new` is longer than every earlier composite, so none
+            # can be absorbed yet; all of them seed the next level (a per-level
+            # competition here was a verified no-op and is not attempted).
+            frontier = new
             if verbose:
                 print(f"  level {level + 1}: +{len(new)} new, "
                       f"{len(frontier)} carried forward "

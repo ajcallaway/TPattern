@@ -1,0 +1,464 @@
+{
+  "worker": 6,
+  "of": 7,
+  "N": 100,
+  "B": 200,
+  "version": "0.1.17",
+  "elapsed_s": 1736.5,
+  "rows": [
+    {
+      "k": 6,
+      "detected": 60,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 15,
+          "surv": 0
+        },
+        "3": {
+          "m": 21,
+          "surv": 0
+        },
+        "4": {
+          "m": 15,
+          "surv": 0
+        },
+        "5": {
+          "m": 3,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 13,
+      "detected": 86,
+      "levels": 6,
+      "strat_total": 1,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 16,
+          "surv": 0
+        },
+        "3": {
+          "m": 27,
+          "surv": 0
+        },
+        "4": {
+          "m": 22,
+          "surv": 0
+        },
+        "5": {
+          "m": 14,
+          "surv": 0
+        },
+        "6": {
+          "m": 1,
+          "surv": 1
+        }
+      }
+    },
+    {
+      "k": 20,
+      "detected": 60,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 14,
+          "surv": 0
+        },
+        "3": {
+          "m": 19,
+          "surv": 0
+        },
+        "4": {
+          "m": 17,
+          "surv": 0
+        },
+        "5": {
+          "m": 4,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 27,
+      "detected": 86,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 18,
+          "surv": 0
+        },
+        "3": {
+          "m": 29,
+          "surv": 0
+        },
+        "4": {
+          "m": 25,
+          "surv": 0
+        },
+        "5": {
+          "m": 8,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 34,
+      "detected": 58,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 14,
+          "surv": 0
+        },
+        "3": {
+          "m": 23,
+          "surv": 0
+        },
+        "4": {
+          "m": 13,
+          "surv": 0
+        },
+        "5": {
+          "m": 2,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 41,
+      "detected": 64,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 15,
+          "surv": 0
+        },
+        "3": {
+          "m": 22,
+          "surv": 0
+        },
+        "4": {
+          "m": 19,
+          "surv": 0
+        },
+        "5": {
+          "m": 2,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 48,
+      "detected": 55,
+      "levels": 5,
+      "strat_total": 2,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 17,
+          "surv": 0
+        },
+        "3": {
+          "m": 23,
+          "surv": 0
+        },
+        "4": {
+          "m": 7,
+          "surv": 0
+        },
+        "5": {
+          "m": 2,
+          "surv": 2
+        }
+      }
+    },
+    {
+      "k": 55,
+      "detected": 84,
+      "levels": 7,
+      "strat_total": 1,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 14,
+          "surv": 0
+        },
+        "3": {
+          "m": 22,
+          "surv": 0
+        },
+        "4": {
+          "m": 23,
+          "surv": 0
+        },
+        "5": {
+          "m": 15,
+          "surv": 0
+        },
+        "6": {
+          "m": 3,
+          "surv": 0
+        },
+        "7": {
+          "m": 1,
+          "surv": 1
+        }
+      }
+    },
+    {
+      "k": 62,
+      "detected": 100,
+      "levels": 6,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 18,
+          "surv": 0
+        },
+        "3": {
+          "m": 32,
+          "surv": 0
+        },
+        "4": {
+          "m": 30,
+          "surv": 0
+        },
+        "5": {
+          "m": 11,
+          "surv": 0
+        },
+        "6": {
+          "m": 3,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 69,
+      "detected": 83,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 18,
+          "surv": 0
+        },
+        "3": {
+          "m": 32,
+          "surv": 0
+        },
+        "4": {
+          "m": 23,
+          "surv": 0
+        },
+        "5": {
+          "m": 4,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 76,
+      "detected": 75,
+      "levels": 6,
+      "strat_total": 3,
+      "pooled": 0,
+      "n_at_floor": 3,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 15,
+          "surv": 0
+        },
+        "3": {
+          "m": 28,
+          "surv": 0
+        },
+        "4": {
+          "m": 17,
+          "surv": 0
+        },
+        "5": {
+          "m": 7,
+          "surv": 1
+        },
+        "6": {
+          "m": 2,
+          "surv": 2
+        }
+      }
+    },
+    {
+      "k": 83,
+      "detected": 60,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 6,
+          "surv": 0
+        },
+        "2": {
+          "m": 14,
+          "surv": 0
+        },
+        "3": {
+          "m": 20,
+          "surv": 0
+        },
+        "4": {
+          "m": 16,
+          "surv": 0
+        },
+        "5": {
+          "m": 4,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 90,
+      "detected": 65,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 7,
+          "surv": 0
+        },
+        "2": {
+          "m": 16,
+          "surv": 0
+        },
+        "3": {
+          "m": 22,
+          "surv": 0
+        },
+        "4": {
+          "m": 17,
+          "surv": 0
+        },
+        "5": {
+          "m": 3,
+          "surv": 0
+        }
+      }
+    },
+    {
+      "k": 97,
+      "detected": 83,
+      "levels": 5,
+      "strat_total": 0,
+      "pooled": 0,
+      "n_at_floor": 0,
+      "holm": 0,
+      "per_level": {
+        "1": {
+          "m": 7,
+          "surv": 0
+        },
+        "2": {
+          "m": 17,
+          "surv": 0
+        },
+        "3": {
+          "m": 24,
+          "surv": 0
+        },
+        "4": {
+          "m": 24,
+          "surv": 0
+        },
+        "5": {
+          "m": 11,
+          "surv": 0
+        }
+      }
+    }
+  ]
+}

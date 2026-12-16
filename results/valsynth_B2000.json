@@ -1,0 +1,94 @@
+{
+  "config": {
+    "n_seq": 300,
+    "T": 6000,
+    "bg_types": 8,
+    "bg_rate": 2.5,
+    "jitter": 200,
+    "lag": 1500,
+    "seed": 7,
+    "B": 2000
+  },
+  "powercurve": [
+    {
+      "frac": 0.03,
+      "meanN": 9.0,
+      "p_fdr": 0.0,
+      "p_fwer": 0.0
+    },
+    {
+      "frac": 0.05,
+      "meanN": 15.0,
+      "p_fdr": 0.05,
+      "p_fwer": 0.0
+    },
+    {
+      "frac": 0.06,
+      "meanN": 18.0,
+      "p_fdr": 0.15,
+      "p_fwer": 0.0
+    },
+    {
+      "frac": 0.07,
+      "meanN": 21.0,
+      "p_fdr": 0.35,
+      "p_fwer": 0.0
+    },
+    {
+      "frac": 0.1,
+      "meanN": 30.0,
+      "p_fdr": 0.8,
+      "p_fwer": 0.05
+    },
+    {
+      "frac": 0.13,
+      "meanN": 39.0,
+      "p_fdr": 0.9,
+      "p_fwer": 0.45
+    },
+    {
+      "frac": 0.15,
+      "meanN": 45.0,
+      "p_fdr": 1.0,
+      "p_fwer": 0.6
+    },
+    {
+      "frac": 0.17,
+      "meanN": 51.0,
+      "p_fdr": 1.0,
+      "p_fwer": 0.65
+    },
+    {
+      "frac": 0.2,
+      "meanN": 60.0,
+      "p_fdr": 1.0,
+      "p_fwer": 0.95
+    }
+  ],
+  "table2": [
+    {
+      "frac": 0.06,
+      "meanN": 18.0,
+      "p_fdr": 0.15,
+      "p_fwer": 0.0
+    },
+    {
+      "frac": 0.1,
+      "meanN": 30.0,
+      "p_fdr": 0.8,
+      "p_fwer": 0.05
+    },
+    {
+      "frac": 0.15,
+      "meanN": 45.0,
+      "p_fdr": 1.0,
+      "p_fwer": 0.6
+    },
+    {
+      "frac": 0.2,
+      "meanN": 60.0,
+      "p_fdr": 1.0,
+      "p_fwer": 0.95
+    }
+  ]
+}

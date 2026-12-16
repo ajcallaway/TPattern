@@ -1,6 +1,6 @@
-"""Table 4, as a study rather than six single-dataset counts.
+"""Table 3 (surrogate-null calibration by timing regime), as a study rather than six single-dataset counts.
 
-The published Table 4 reports one number per (regime, null) cell, all from one
+An earlier draft's table reported one number per (regime, null) cell, all from one
 dataset at one fixed seed (examples/validate_null_choice.py, seed=42), and its
 rotation cells are not produced by that script at all. The "profile null blind
 spot in the co-located regime" (22 of 210) therefore rests on a single draw,
@@ -13,15 +13,18 @@ proportion with Wilson intervals.
 
 Usage: null_regimes_study.py <worker> <of> <K>
 """
-import json, sys, time
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+import json, os, sys, time
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import numpy as np
 import tpattern
 from tpattern import Config, Observation, calibrate
 
 W, OF, K = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 B = 200
-OUT = f'/Users/acallaway/Documents/Research/tpattern/results/nullreg_w{W}.json'
+OUT = f'{ROOT}/results/nullreg_w{W}.json'
+os.makedirs(f'{ROOT}/results', exist_ok=True)
 
 SEPARATED = {"A": 200, "B": 400, "C": 600, "D": 800}
 CO_LOCATED = {t: 500 for t in "ABCD"}

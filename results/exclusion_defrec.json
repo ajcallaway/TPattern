@@ -1,0 +1,37 @@
+{
+  "version": "0.1.17",
+  "rows": [
+    {
+      "group": "DefRecovery",
+      "regime": "advisor rule (freq_exclude=1.5)",
+      "lag0": 45,
+      "lag0_s": 0.5,
+      "excluded": [
+        "Interception"
+      ],
+      "lag1": 22,
+      "lag1_s": 0.3
+    },
+    {
+      "group": "DefRecovery",
+      "regime": "THEME goals/non-goals set",
+      "lag0": 38,
+      "lag0_s": 0.3,
+      "excluded": [
+        "Interception",
+        "Pass_Complete_NoPressure"
+      ],
+      "lag1": 17,
+      "lag1_s": 0.2
+    },
+    {
+      "group": "DefRecovery",
+      "regime": "no exclusion",
+      "lag0": 608,
+      "lag0_s": 52.7,
+      "excluded": [],
+      "lag1": 42,
+      "lag1_s": 1.3
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# The source distribution is the deposited archive: it carries everything a reader
+# needs to run the tests and the papers' scripts, not only the importable package.
+include LICENSE README.md CHANGELOG.md CITATION.cff SCHEMA.md PARAMETERS.md .zenodo.json
+recursive-include tests *.py
+recursive-include data *
+recursive-include examples *.py *.md
+recursive-include colab *.ipynb
+global-exclude __pycache__ *.py[cod] .DS_Store

@@ -7,7 +7,9 @@ threshold, so Config(min_lag=1) leaves only the two planted types eligible.
 The false-positive arm passes exclude_events=[] and so keeps all ten.
 """
 import sys, json
-sys.path.insert(0, '/Users/acallaway/Documents/Research/tpattern')
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import tpattern
 from tpattern import Config
 from tpattern.detect import Engine
@@ -47,5 +49,5 @@ for f in (0.0,):
         res["fp_arm"].append(dict(label=label, composites=len(pats), excluded=exc))
         print(f"  {label:<20} composites={len(pats):>4}  excluded: {','.join(exc) or '-'}", flush=True)
 
-json.dump(res, open('/Users/acallaway/Documents/Research/tpattern/results/recovery_family.json','w'), indent=2)
+json.dump(res, open(f'{ROOT}/results/recovery_family.json','w'), indent=2)
 print("\nsaved results/recovery_family.json", flush=True)

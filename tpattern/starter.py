@@ -74,7 +74,7 @@ goals vs non-goals)? For each pattern this tests its occurrence between the grou
 Lines to change are marked # <-- EDIT. Run explain("min_lag") etc. for any setting.
 """
 import csv
-from tpattern import read_table, Config, group_contrast, forest_plot
+from tpattern import read_table, Config, group_contrast, contrast_items, forest_plot
 
 # 1. LOAD your events (one row per event: observation, event, start).
 DATA_FILE = "my_events.csv"     # <-- EDIT
@@ -91,8 +91,14 @@ group_of = {row["observation"]: row["group"]
 items = group_contrast(observations, group_of, Config(min_lag=1), min_count=5)
 
 # 4. PLOT the odds ratios with 95% CIs (a point whose CI excludes 1 differs between groups).
-forest_plot(items, "group_contrast.png", title="Pattern occurrence: group comparison")
-print("wrote group_contrast.png (odds ratios with 95% confidence intervals)")
+if items:
+    forest_plot(contrast_items(items), "group_contrast.png",
+                title="Pattern occurrence: group comparison")
+    print(f"{len(items)} pattern(s) compared; wrote group_contrast.png "
+          "(odds ratios with 95% confidence intervals)")
+else:
+    print("No pattern reached min_count in the pooled sample, so there is nothing to "
+          "compare; lower min_count or check the data.")
 '''
 
 _NULL_CHOICE = '''\
@@ -143,5 +149,5 @@ def new_analysis(path: str | Path | None = None, *, template: str = "basic",
     p = Path(path) if path is not None else Path(_DEFAULT_NAME[template])
     if p.exists() and not overwrite:
         raise FileExistsError(f"{p} already exists; pass overwrite=True to replace it.")
-    p.write_text(TEMPLATES[template])
+    p.write_text(TEMPLATES[template], encoding="utf-8")
     return str(p)

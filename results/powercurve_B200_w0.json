@@ -1,0 +1,32 @@
+{
+  "worker": 0,
+  "of": 4,
+  "version": "0.1.16",
+  "B": 200,
+  "K": 100,
+  "calibration_seed": "10000 + 97*k, independent per replicate",
+  "dataset_seed": "7 + 1000 + k",
+  "elapsed_s": 1032.7,
+  "rows": [
+    {
+      "frac": 0.03,
+      "meanN": 9.0,
+      "K": 100,
+      "B": 200,
+      "n_fdr": 0,
+      "n_fwer": 0,
+      "p_fdr": 0.0,
+      "p_fwer": 0.0
+    },
+    {
+      "frac": 0.1,
+      "meanN": 30.0,
+      "K": 100,
+      "B": 200,
+      "n_fdr": 79,
+      "n_fwer": 9,
+      "p_fdr": 0.79,
+      "p_fwer": 0.09
+    }
+  ]
+}

@@ -6,14 +6,17 @@ correction family is realistic (about 75 composite patterns per dataset).
 
 Usage: fp_table4gen.py <worker> <of>     (the paper used 6 workers)
 """
-import json, sys, time
+from pathlib import Path
+import json, os, sys, time
 import numpy as np
 import tpattern
 from tpattern import Config, Observation, calibrate
 
 W, OF = int(sys.argv[1]), int(sys.argv[2])
 B, N = 200, 100
-OUT = f'results/fp_t4_w{W}.json'
+ROOT = Path(__file__).resolve().parents[2]
+OUT = f'{ROOT}/results/fp_t4_w{W}.json'
+os.makedirs(f'{ROOT}/results', exist_ok=True)
 CENTRES = {"A": 200, "B": 400, "C": 600, "D": 800}
 
 def synth(seed, n_obs=100, T=1000, rate=1.2, sigma=80):

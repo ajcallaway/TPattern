@@ -56,7 +56,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .detect import Config, Engine
-from .randomise import build_profiles, profile_surrogate, randomise_sample
+from .randomise import collapse_points, build_profiles, profile_surrogate, randomise_sample
 from .pattern import Pattern
 
 
@@ -106,6 +106,7 @@ class CalibrationResult:
     null: str
     n_observations: int = 0    # sample size, so bout support can be reported
     statistic: str = "count"   # which signature-matched statistic drives p_emp/kept()
+    seed: int | None = None    # the random seed the surrogates were drawn with
 
     def kept(self, method: str = "fdr", statistic: str | None = None) -> list[Calibrated]:
         """Surviving patterns under `method` ("fdr", "fdr_by"/"by", "fwer").
@@ -118,11 +119,21 @@ class CalibrationResult:
         if stat not in STATISTICS:
             raise ValueError(f"unknown statistic {stat!r}; expected one of {STATISTICS}")
         sfx = "_count" if stat == "count" else "_sigstrength"
+
+        def field(c, base):
+            # A result saved before 0.1.18 carries only the undecorated fields
+            # (fdr_q, fdr_q_by, fwer_keep); its decision statistic was the count.
+            # Pickle restores __dict__ alone, so the per-statistic names would
+            # otherwise read the dataclass defaults and keep nothing.
+            if base + sfx in c.__dict__:
+                return getattr(c, base + sfx)
+            return getattr(c, base)
+
         if method == "fwer":
-            return [c for c in self.real if getattr(c, "fwer_keep" + sfx)]
+            return [c for c in self.real if field(c, "fwer_keep")]
         if method in ("fdr_by", "by"):
-            return [c for c in self.real if getattr(c, "fdr_q_by" + sfx) <= self.q_target]
-        return [c for c in self.real if getattr(c, "fdr_q" + sfx) <= self.q_target]
+            return [c for c in self.real if field(c, "fdr_q_by") <= self.q_target]
+        return [c for c in self.real if field(c, "fdr_q") <= self.q_target]
 
 
 def _benjamini_hochberg(items, get_p):
@@ -267,6 +278,10 @@ def calibrate(observations, config: Config | None = None, *,
 
     profiles = build_profiles(observations) if null == "profile" else None
     np_rng = np.random.default_rng(seed)
+    # rotation / shuffle act on the point set the detector sees (see collapse_points);
+    # the profile null keeps drawing from the records as read, so that every number
+    # published under it reproduces (its docstring states the consequence).
+    base = collapse_points(observations) if config.collapse_duplicates else observations
 
     # signature-matched: per real signature, how many surrogates reach its N
     sig_N = {p.signature(): p.N for p in real_pats}
@@ -286,7 +301,7 @@ def calibrate(observations, config: Config | None = None, *,
         if null == "profile":
             surr = profile_surrogate(observations, profiles, np_rng)
         else:
-            surr = randomise_sample(observations, null, random.Random(seed + b))
+            surr = randomise_sample(base, null, random.Random(seed + b))
         pats = [p for p in Engine(surr, config).detect() if p.level >= 1]
         _tally(_summarise_surrogate(pats), sig_N, sig_S, beat_count, beat_strength,
                surr_strengths, surrogate_counts, track_levels)
@@ -295,7 +310,8 @@ def calibrate(observations, config: Config | None = None, *,
 
     return CalibrationResult(real=real, surrogate_counts=surrogate_counts,
                              B=B, alpha=alpha, q_target=q_target, null=null,
-                             n_observations=len(observations), statistic=statistic)
+                             n_observations=len(observations), statistic=statistic,
+                             seed=seed)
 
 
 def _summarise_surrogate(pats):
@@ -379,7 +395,8 @@ class NullComparison:
     """Calibration of one sample under several surrogate nulls, and their difference.
 
     The informative output is the DIFFERENCE between nulls, not either null alone.
-    With the profile and rotation nulls the surviving sets nest, and split into:
+    The surviving sets need not nest (a pattern can clear one null and not the other
+    in either direction); with the profile and rotation nulls they split into:
 
       * the *core*  -- patterns surviving under every null: the coupling (sequence)
         claim, genuine coordination beyond each event type's own timing;
@@ -437,8 +454,10 @@ class NullComparison:
     def summary(self):
         """Short text summary that leads with the difference between nulls."""
         pr = set(self.nulls) >= {"profile", "rotation"}
-        lines = [f"{n:10s}: {len(self.survives[n])} survive ({self.method.upper()} q<={self.q_target})"
-                 for n in self.nulls]
+        alpha = next(iter(self.results.values())).alpha if self.results else None
+        crit = (f"Holm alpha={alpha}" if self.method == "fwer"
+                else f"{self.method.upper()} q<={self.q_target}")
+        lines = [f"{n:10s}: {len(self.survives[n])} survive ({crit})" for n in self.nulls]
         lines.append(f"core (survives all{', the coupling claim' if pr else ''}): {len(self.common)}")
         for n in self.nulls:
             if self.unique[n]:
