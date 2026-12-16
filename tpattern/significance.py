@@ -25,6 +25,16 @@ Per Andy's decision we compute TWO statistics side by side:
    the same way against the pooled surrogate strength distribution. Reported for
    comparison / robustness, not as the primary decision.
 
+Since 0.1.18 a third, optional statistic is available, selected with
+``calibrate(statistic="strength")``: the *signature-matched strength*. It uses the
+same surrogates and the same re-search, but a surrogate beats a real pattern when
+its own detected pattern of the same signature reaches at least the real
+pattern's analytic strength (rather than its occurrence count). Both
+signature-matched statistics are computed in every run, on identical surrogates,
+and stored on each ``Calibrated``; ``statistic`` only chooses which one drives
+``p_emp``/``fdr_q``/``fdr_q_by``/``fwer_keep`` and ``kept()``. The default,
+``"count"``, is unchanged from 0.1.17. See ``calibrate`` for the null each tests.
+
 Two error-rate controls, both stratified by pattern level (the search space, and
 hence the null, differs by level):
 
@@ -55,18 +65,35 @@ def _strength(p: Pattern) -> float:
     return -math.log10(pv)
 
 
+STATISTICS = ("count", "strength")
+
+
 @dataclass
 class Calibrated:
     pattern: Pattern
     level: int
     N: int
     ci: tuple
-    p_emp: float = 1.0        # signature-matched empirical p (primary)
-    strength: float = 0.0     # analytic -log10(p) (secondary)
-    p_emp_strength: float = 1.0   # empirical p of the analytic strength
+    # The four decision fields below hold the values of the statistic selected in
+    # calibrate(statistic=...); with the default "count" they are exactly the
+    # pre-0.1.18 values.
+    p_emp: float = 1.0        # signature-matched empirical p (selected statistic)
+    strength: float = 0.0     # analytic -log10(p) of the real pattern
+    p_emp_strength: float = 1.0   # empirical p of the analytic strength, POOLED per level (descriptive)
     fwer_keep: bool = False   # Holm on p_emp
     fdr_q: float = 1.0        # Benjamini-Hochberg q on p_emp
     fdr_q_by: float = 1.0     # Benjamini-Yekutieli q (dependence-robust FDR)
+    # Both signature-matched statistics, always computed on the same surrogates
+    # (0.1.18). *_count is the occurrence-count statistic (the default);
+    # *_sigstrength is the signature-matched strength statistic.
+    p_emp_count: float = 1.0
+    fdr_q_count: float = 1.0
+    fdr_q_by_count: float = 1.0
+    fwer_keep_count: bool = False
+    p_emp_sigstrength: float = 1.0
+    fdr_q_sigstrength: float = 1.0
+    fdr_q_by_sigstrength: float = 1.0
+    fwer_keep_sigstrength: bool = False
 
 
 @dataclass
@@ -78,13 +105,24 @@ class CalibrationResult:
     q_target: float
     null: str
     n_observations: int = 0    # sample size, so bout support can be reported
+    statistic: str = "count"   # which signature-matched statistic drives p_emp/kept()
 
-    def kept(self, method: str = "fdr") -> list[Calibrated]:
+    def kept(self, method: str = "fdr", statistic: str | None = None) -> list[Calibrated]:
+        """Surviving patterns under `method` ("fdr", "fdr_by"/"by", "fwer").
+
+        `statistic` (None, "count" or "strength") selects the surrogate statistic;
+        None uses the one the result was calibrated with (``self.statistic``).
+        Both are always available because both are computed on the same surrogates.
+        """
+        stat = self.statistic if statistic is None else statistic
+        if stat not in STATISTICS:
+            raise ValueError(f"unknown statistic {stat!r}; expected one of {STATISTICS}")
+        sfx = "_count" if stat == "count" else "_sigstrength"
         if method == "fwer":
-            return [c for c in self.real if c.fwer_keep]
+            return [c for c in self.real if getattr(c, "fwer_keep" + sfx)]
         if method in ("fdr_by", "by"):
-            return [c for c in self.real if c.fdr_q_by <= self.q_target]
-        return [c for c in self.real if c.fdr_q <= self.q_target]
+            return [c for c in self.real if getattr(c, "fdr_q_by" + sfx) <= self.q_target]
+        return [c for c in self.real if getattr(c, "fdr_q" + sfx) <= self.q_target]
 
 
 def _benjamini_hochberg(items, get_p):
@@ -132,7 +170,8 @@ def _holm_keep(items, get_p, alpha):
 
 def calibrate(observations, config: Config | None = None, *,
               null: str = "profile", B: int = 200, alpha: float = 0.005,
-              q_target: float = 0.05, seed: int = 20260714) -> CalibrationResult:
+              q_target: float = 0.05, seed: int = 20260714,
+              statistic: str = "count") -> CalibrationResult:
     """Detect T-patterns, then test each one against a surrogate null.
 
     This is the main analysis call: it runs the detection for you and calibrates
@@ -153,7 +192,10 @@ def calibrate(observations, config: Config | None = None, *,
     B : int
         Number of surrogate datasets. The empirical p-value cannot fall below
         1/(B+1), so family-wise (FWER) claims need B > m/alpha (m = patterns tested,
-        typically thousands); FDR is fine at B=200. Impact: too small silently caps
+        typically thousands). For false-discovery control the worst case is B > m/q for a
+        family of m patterns, so B=200 screens a small family but not a large one:
+        on the World Cup goals group (m=12, q=.05) it leaves the headline motif at
+        q=.0597. Impact: too small silently caps
         significance — a genuine pattern cannot clear the correction floor; larger B
         gives a finer p at a runtime cost linear in B.
     alpha, q_target : float
@@ -164,13 +206,59 @@ def calibrate(observations, config: Config | None = None, *,
         safely, and is for a single confirmatory claim.
     seed : int
         Fixes the surrogate draw, so results are reproducible.
+    statistic : {"count", "strength"}
+        The surrogate statistic that drives the decision (``p_emp``, ``fdr_q``,
+        ``fdr_q_by``, ``fwer_keep`` and ``kept()``). In both, every surrogate is run
+        through the full detector, so the critical-interval search is repeated in
+        every surrogate exactly as on the real data; the two differ only in what
+        is compared once the surrogate has found its own best pattern of the same
+        signature (same event types, same tree):
+
+        * ``"count"`` (default; unchanged since before 0.1.18) tests the null that
+          *this signature recurs at least this often at some interval reaching
+          significance, with the interval search repeated in every surrogate*. A
+          surrogate beats the real pattern when its same-signature pattern has
+          occurrence count N >= the real N.
+        * ``"strength"`` tests the same null with the same search, compared on the
+          *strength of the best interval*: a surrogate beats the real pattern when
+          its same-signature pattern has analytic strength -log10(critical-interval
+          p) >= the real pattern's strength (the maximum over same-signature
+          patterns in that surrogate). Because strength accounts for the interval
+          width and the event rates as well as N, it can separate a tight,
+          moderately frequent coupling from a wide, frequent one that the count
+          cannot.
+
+        In both, a signature absent from a surrogate scores 0 and cannot beat the
+        real pattern; empirical p = (1 + beats) / (B + 1); Benjamini-Hochberg,
+        Benjamini-Yekutieli and Holm are applied per level as for the count. Both
+        statistics are always computed, on identical surrogates, and stored on each
+        result as ``p_emp_count``/``fdr_q_count``/``fdr_q_by_count``/
+        ``fwer_keep_count`` and ``p_emp_sigstrength``/``fdr_q_sigstrength``/
+        ``fdr_q_by_sigstrength``/``fwer_keep_sigstrength``, so they can be compared
+        directly (``kept(method, statistic=...)``). Choose the statistic before
+        looking at the results; picking whichever gives more survivors is a
+        researcher degree of freedom.
+
+        A *fixed-interval re-count* (scoring each surrogate at the critical
+        interval found on the real data) is deliberately NOT offered: it conditions
+        on an interval chosen on the observed data and then scores that interval
+        on the data's own surrogates without repeating the choice, so the
+        selection is not corrected for. In preliminary null analyses (B = 200) it
+        admitted a pattern in 20 of 20 null datasets.
 
     Returns
     -------
     CalibrationResult
         Call .kept("fdr") or .kept("fwer") for the surviving patterns; each carries
         an empirical p (.p_emp) and q-value (.fdr_q).
+
+    Raises
+    ------
+    ValueError
+        If `statistic` is not "count" or "strength".
     """
+    if statistic not in STATISTICS:
+        raise ValueError(f"unknown statistic {statistic!r}; expected one of {STATISTICS}")
     config = config or Config()
 
     real_pats = [p for p in Engine(observations, config).detect() if p.level >= 1]
@@ -183,6 +271,8 @@ def calibrate(observations, config: Config | None = None, *,
     # signature-matched: per real signature, how many surrogates reach its N
     sig_N = {p.signature(): p.N for p in real_pats}
     beat_count: dict[str, int] = defaultdict(int)          # count-based
+    sig_S = {c.pattern.signature(): c.strength for c in real}
+    beat_strength: dict[str, int] = defaultdict(int)       # signature-matched strength
     # analytic-strength: pooled surrogate strengths per level for empirical p
     surr_strengths: dict[int, list[float]] = defaultdict(list)
     surrogate_counts: dict[int, list[int]] = defaultdict(list)
@@ -198,51 +288,88 @@ def calibrate(observations, config: Config | None = None, *,
         else:
             surr = randomise_sample(observations, null, random.Random(seed + b))
         pats = [p for p in Engine(surr, config).detect() if p.level >= 1]
+        _tally(_summarise_surrogate(pats), sig_N, sig_S, beat_count, beat_strength,
+               surr_strengths, surrogate_counts, track_levels)
 
-        # For this one surrogate, record the strongest occurrence count reached by
-        # each pattern signature, and collect the analytic strengths for each level.
-        best_by_sig: dict[str, int] = {}
-        per_level_strength: dict[int, list[float]] = defaultdict(list)
-        for p in pats:
-            sig = p.signature()
-            if p.N > best_by_sig.get(sig, 0):
-                best_by_sig[sig] = p.N
-            per_level_strength[p.level].append(_strength(p))
-        # A surrogate "beats" a real pattern when the *same* signature occurs in it
-        # at least as often as in the real data — i.e. chance reproduced it this
-        # strongly. Tally those hits per signature across all B surrogates.
-        for sig, n_obs in sig_N.items():
-            if best_by_sig.get(sig, 0) >= n_obs:
-                beat_count[sig] += 1
-        # Also pool the surrogate strengths per level, and record how many patterns
-        # this surrogate produced at each level (used for the analytic-strength p
-        # and for the reported surrogate-count distribution).
-        for lv in track_levels:
-            surr_strengths[lv].extend(per_level_strength.get(lv, []))
-            surrogate_counts[lv].append(len(per_level_strength.get(lv, [])))
+    _finalise(real, beat_count, beat_strength, surr_strengths, B, alpha, statistic)
 
+    return CalibrationResult(real=real, surrogate_counts=surrogate_counts,
+                             B=B, alpha=alpha, q_target=q_target, null=null,
+                             n_observations=len(observations), statistic=statistic)
+
+
+def _summarise_surrogate(pats):
+    """For one surrogate's detected patterns: the largest occurrence count and the
+    largest analytic strength reached by each signature, and the strengths per
+    level. (Separate from the tally so a caller can farm detection out to worker
+    processes and still score with exactly this code.)"""
+    best_by_sig: dict[str, int] = {}
+    best_S_by_sig: dict[str, float] = {}
+    per_level_strength: dict[int, list[float]] = defaultdict(list)
+    for p in pats:
+        sig = p.signature()
+        if p.N > best_by_sig.get(sig, 0):
+            best_by_sig[sig] = p.N
+        st = _strength(p)
+        if sig not in best_S_by_sig or st > best_S_by_sig[sig]:
+            best_S_by_sig[sig] = st
+        per_level_strength[p.level].append(st)
+    return best_by_sig, best_S_by_sig, dict(per_level_strength)
+
+
+def _tally(summary, sig_N, sig_S, beat_count, beat_strength, surr_strengths,
+           surrogate_counts, track_levels):
+    """Add one surrogate's summary to the running beat tallies, in place."""
+    best_by_sig, best_S_by_sig, per_level_strength = summary
+    # A surrogate "beats" a real pattern when the *same* signature occurs in it
+    # at least as often as in the real data — i.e. chance reproduced it this
+    # strongly. Tally those hits per signature across all B surrogates.
+    for sig, n_obs in sig_N.items():
+        if best_by_sig.get(sig, 0) >= n_obs:
+            beat_count[sig] += 1
+        # Same, compared on the strength of the surrogate's best interval for
+        # this signature (absent signature = 0, cannot beat).
+        if sig in best_S_by_sig and best_S_by_sig[sig] >= sig_S[sig]:
+            beat_strength[sig] += 1
+    # Also pool the surrogate strengths per level, and record how many patterns
+    # this surrogate produced at each level (used for the analytic-strength p
+    # and for the reported surrogate-count distribution).
+    for lv in track_levels:
+        surr_strengths[lv].extend(per_level_strength.get(lv, []))
+        surrogate_counts[lv].append(len(per_level_strength.get(lv, [])))
+
+
+def _finalise(real, beat_count, beat_strength, surr_strengths, B, alpha, statistic):
+    """Empirical p-values and per-level corrections for both statistics, in place."""
     # empirical p-values (Monte-Carlo, +1/+1 correction)
     for c in real:
         sig = c.pattern.signature()
-        c.p_emp = (1 + beat_count.get(sig, 0)) / (1 + B)
+        c.p_emp_count = (1 + beat_count.get(sig, 0)) / (1 + B)
+        c.p_emp_sigstrength = (1 + beat_strength.get(sig, 0)) / (1 + B)
         pool = surr_strengths.get(c.level, [])
         ge = sum(1 for s in pool if s >= c.strength)
         c.p_emp_strength = (1 + ge) / (1 + len(pool)) if pool else 1.0 / (1 + B)
 
-    # per-level FWER (Holm) and FDR (BH) on the primary empirical p
-    for lv in track_levels:
+    # per-level FWER (Holm) and FDR (BH, BY), separately for each statistic
+    for lv in {c.level for c in real}:
         grp = [c for c in real if c.level == lv]
-        keep = _holm_keep(grp, lambda c: c.p_emp, alpha)
-        qmap = _benjamini_hochberg(grp, lambda c: c.p_emp)
-        bymap = _benjamini_yekutieli(grp, lambda c: c.p_emp)
-        for c in grp:
-            c.fwer_keep = id(c) in keep
-            c.fdr_q = qmap[id(c)]
-            c.fdr_q_by = bymap[id(c)]
+        for sfx in ("_count", "_sigstrength"):
+            get = (lambda c, a="p_emp" + sfx: getattr(c, a))
+            keep = _holm_keep(grp, get, alpha)
+            qmap = _benjamini_hochberg(grp, get)
+            bymap = _benjamini_yekutieli(grp, get)
+            for c in grp:
+                setattr(c, "fwer_keep" + sfx, id(c) in keep)
+                setattr(c, "fdr_q" + sfx, qmap[id(c)])
+                setattr(c, "fdr_q_by" + sfx, bymap[id(c)])
 
-    return CalibrationResult(real=real, surrogate_counts=surrogate_counts,
-                             B=B, alpha=alpha, q_target=q_target, null=null,
-                             n_observations=len(observations))
+    # the selected statistic drives the decision fields
+    sfx = "_count" if statistic == "count" else "_sigstrength"
+    for c in real:
+        c.p_emp = getattr(c, "p_emp" + sfx)
+        c.fdr_q = getattr(c, "fdr_q" + sfx)
+        c.fdr_q_by = getattr(c, "fdr_q_by" + sfx)
+        c.fwer_keep = getattr(c, "fwer_keep" + sfx)
 
 
 # ---- comparing nulls ---------------------------------------------------------
@@ -334,7 +461,8 @@ class NullComparison:
 
 
 def compare_nulls(observations, config=None, *, nulls=("profile", "rotation"),
-                  B=200, alpha=0.005, q_target=0.05, method="fdr", seed=20260714):
+                  B=200, alpha=0.005, q_target=0.05, method="fdr", seed=20260714,
+                  statistic="count"):
     """Calibrate one sample under several nulls and decompose the survivors.
 
     This is the 'both' option: it runs calibrate() once per null and reports, for
@@ -344,7 +472,8 @@ def compare_nulls(observations, config=None, *, nulls=("profile", "rotation"),
     shell is a positive finding, not noise (see NullComparison).
 
     Parameters mirror calibrate(); `nulls` is the tuple of nulls to compare and
-    `method` selects "fdr" or "fwer" for deciding survival. Detection is identical
+    `method` selects "fdr" or "fwer" for deciding survival, and `statistic`
+    ("count" default, or "strength") the surrogate statistic, as in calibrate(). Detection is identical
     across nulls, so only the calibration is repeated.
 
     Returns a NullComparison: print it for a table, or use .rows()/.common/.unique.
@@ -352,7 +481,8 @@ def compare_nulls(observations, config=None, *, nulls=("profile", "rotation"),
     config = config or Config()
     nulls = list(nulls)
     results = {n: calibrate(observations, config, null=n, B=B, alpha=alpha,
-                            q_target=q_target, seed=seed) for n in nulls}
+                            q_target=q_target, seed=seed, statistic=statistic)
+               for n in nulls}
     detected = {n: {c.pattern.signature(): c for c in results[n].real} for n in nulls}
     survives = {n: {c.pattern.signature() for c in results[n].kept(method)} for n in nulls}
     common = set.intersection(*survives.values()) if survives else set()

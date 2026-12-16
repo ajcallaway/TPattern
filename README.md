@@ -245,7 +245,6 @@ script. See [`r/README.md`](r/README.md). (CRAN release to follow, then
 │  OpenTag /  │ ─▶ │     table      │ ─▶ │ detect · validate │ ─▶ │  dendrograms ·   │
 │  Sportscode │    │  (SCHEMA.md)   │    │    · calibrate    │    │   Methods text   │
 └─────────────┘    └────────────────┘    └───────────────────┘    └──────────────────┘
-
 ```
 
 1. **Tag** your video/events in any coding tool.

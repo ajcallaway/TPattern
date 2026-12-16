@@ -154,12 +154,23 @@ def methods_text(config, *, observations=None, calibration=None,
             f"null: {calibration.B} surrogate datasets were generated and run through "
             f"the identical detection pipeline, giving a Monte-Carlo empirical p-value "
             f"per pattern (so the test is automatically corrected for the selection "
-            f"over candidate intervals). Because the empirical p-value cannot fall "
+            f"over candidate intervals)"
+            + ("; a surrogate counted against a pattern when its own best pattern of "
+               "the same signature reached at least the observed pattern's analytic "
+               "strength (-log10 of its critical-interval p-value)"
+               if getattr(calibration, "statistic", "count") == "strength" else "")
+            + f". Because the empirical p-value cannot fall "
             f"below 1/({calibration.B}+1), family-wise claims require the surrogate "
             f"count to be raised accordingly. Multiplicity was controlled by the "
-            f"Benjamini-Hochberg false-discovery rate (q ≤ {calibration.q_target}) "
-            f"and, for confirmatory claims, the Holm family-wise error rate "
-            f"(α = {calibration.alpha}), each stratified by pattern level.")
+            f"Benjamini-Hochberg false-discovery rate (q ≤ {calibration.q_target}); "
+            f"because patterns that share event occurrences are tested on "
+            f"overlapping evidence and so yield dependent p-values, the "
+            f"Benjamini-Yekutieli q-value, which controls the false-discovery rate "
+            f"under arbitrary dependence, is reported alongside it, and for "
+            f"confirmatory claims the Holm family-wise error rate "
+            f"(α = {calibration.alpha}) was applied. Each correction was stratified "
+            f"by pattern level, so q-values are comparable within a level but not "
+            f"across levels, whose correction families differ in size.")
 
     if cite:
         s.append(

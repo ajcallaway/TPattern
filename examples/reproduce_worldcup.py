@@ -3,7 +3,7 @@ reproduce_worldcup.py — regenerate the World Cup results from the shipped data
 ==============================================================================
 
 This is the reproducibility artifact for the technical-note comparison between
-THEME 8 and the open `tpattern` engine, on the 2022 World Cup shot-ending
+THEME Edu v6 and the open `tpattern` engine, on the 2022 World Cup shot-ending
 possession sequences. It runs out of the box: the derived event data ships with
 this repository in ../data/ (see ../data/README.md for provenance).
 
@@ -42,7 +42,7 @@ GROUPS = {"Goals": "worldcup_goals.csv",
           "NonGoals": "worldcup_nongoals.csv",
           "DefRecovery": "worldcup_defensive_recovery.csv"}
 
-# Audited THEME 8 manuscript counts: (total, L0, L1, L2+).
+# Audited THEME Edu v6 manuscript counts: (total, L0, L1, L2+).
 THEME = {"Goals": (37, 19, 15, 3),
          "NonGoals": (118, 31, 64, 23),
          "DefRecovery": (250, 25, 80, 145)}
@@ -91,7 +91,7 @@ def main():
     report_settings()
 
     print("=" * 70)
-    print("1. CONCORDANCE — pattern counts, tpattern vs THEME 8 (same parameters)")
+    print("1. CONCORDANCE — pattern counts, tpattern vs THEME Edu v6 (same parameters)")
     print("=" * 70)
     print(f"{'group':13}{'level':14}{'tpattern':>10}{'THEME':>8}")
     detected = {}
@@ -190,7 +190,7 @@ def reproduce_calibration(B):
                         alpha=.005, q_target=.05, seed=SEED)
         print(f"{g:13}{len(res.real):>15}{len(res.kept('fdr')):>10}"
               f"{len(res.kept('fwer')):>11}")
-    print("  => goals 11/22, non-goals 54/103, defensive recovery 20/45 survive FDR (0.1.4).")
+    print("  => goals 11/22, non-goals 53/103, defensive recovery 21/45 survive FDR (0.1.16).")
 
     # ---- Section 3.3 null-choice: rotation (N1) vs profile (N2), Goals, B=2000 ----
     print("\n" + "=" * 70)

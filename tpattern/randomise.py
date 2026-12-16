@@ -117,7 +117,24 @@ def profile_surrogate(observations, profiles, rng) -> list:
 
 
 def randomise_sample(observations, method: str, rng: random.Random):
-    fn = rotate if method == "rotation" else shuffle
+    """Apply a named surrogate scheme to every observation.
+
+    Only the two schemes implemented here are accepted. The profile-preserving
+    null is NOT one of them: it needs pooled marginal profiles built across all
+    observations, so it is applied by :func:`profile_surrogate` and reached
+    through ``calibrate(..., null="profile")``. An unrecognised name used to fall
+    through to shuffling, which silently answered a different question than the
+    caller asked, so it is now an error.
+    """
+    fns = {"rotation": rotate, "shuffle": shuffle, "shuffling": shuffle}
+    if method not in fns:
+        raise ValueError(
+            f"unknown surrogate null {method!r}; randomise_sample implements "
+            f"{sorted(fns)}. For the profile-preserving null call "
+            f"profile_surrogate(observations, build_profiles(observations), rng) "
+            f"or calibrate(..., null='profile')."
+        )
+    fn = fns[method]
     return [fn(o, rng) for o in observations]
 
 

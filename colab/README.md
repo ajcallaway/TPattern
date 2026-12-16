@@ -9,10 +9,14 @@ against chance, and get a plain-English report. All in your browser.
 Click the badge in the [main README](../README.md#three-ways-to-use-it), or in Colab
 use **File → Upload notebook** and choose one of:
 
-- **`tpattern_guided_analysis.ipynb`** — recommended. Installs tpattern from GitHub,
-  so you always get the latest version.
-- **`tpattern_guided_analysis_offline.ipynb`** — no install; the package is bundled
-  inside the notebook (a snapshot). Use this if you can't install from GitHub.
+- **`tpattern_guided_analysis.ipynb`** — recommended. Installs tpattern from PyPI,
+  so you always get the latest release.
+- **`tpattern_guided_analysis_offline.ipynb`** — no install, nothing to download: the
+  package source is bundled inside the notebook itself, so it runs standalone. This
+  is deliberate, and it is the whole point of this notebook: it works on locked-down
+  machines, behind restrictive networks, and anywhere `pip` is unavailable. Do not
+  "fix" it by replacing the bundle with an install step. The trade-off is that the
+  bundle is a **snapshot**, so it must be rebuilt on every release (see below).
 - **`tpattern_worked_example.ipynb`** — the companion to the tutorial paper. Runs the
   worked example (load → inspect → recommend → calibrate → report) on the shipped
   World Cup goal sequences, cell by cell, so you can follow the analysis and then
@@ -40,5 +44,18 @@ time unit.
 
 ---
 
-*Maintainers: rebuild the offline notebook after changing the package with
-`python build_offline_notebook.py`.*
+## Maintainers — release checklist for this folder
+
+The offline notebook carries its own copy of the source, so it does **not** update
+when you release. It has gone stale before: the bundle sat at 0.1.14 through both the
+0.1.15 and 0.1.16 releases, meaning it silently predated Benjamini-Yekutieli while the
+concept DOI printed inside it resolved to the current version.
+
+On every release, in this order:
+
+1. `python colab/build_offline_notebook.py` — rebuild the bundled source.
+2. Pin `tpattern_worked_example.ipynb` to the released version, in **both** places:
+   the `pip install` and the `git clone --branch`. It is the reproduction artefact for
+   the tutorial paper and must print the numbers that paper reports.
+3. Leave `tpattern_guided_analysis.ipynb` unpinned. It is a tool, not a reproduction.
+4. Commit the rebuilt notebook *before* tagging, so the tag and the archive contain it.

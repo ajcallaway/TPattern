@@ -144,7 +144,8 @@ COLUMNS: list[dict] = [
     dict(key="critical_interval", does="The accepted time window [d1, d2] within which the later event follows the earlier."),
     dict(key="duration_median_ms", does="The observed timing of the occurrences: the median gap (with duration_iqr_ms giving the middle half), in milliseconds."),
     dict(key="monte_carlo_p", does="The Monte-Carlo empirical p-value: the fraction of surrogate datasets in which the pattern is as strong or stronger."),
-    dict(key="fdr_q", does="The Benjamini-Hochberg false-discovery q-value (the screening decision)."),
+    dict(key="fdr_q", does="The Benjamini-Hochberg false-discovery q-value (the screening decision). Computed within hierarchical level, so it is comparable within a level but not across levels, whose families differ in size."),
+    dict(key="fdr_q_by", does="The Benjamini-Yekutieli false-discovery q-value: the same decision made without assuming the p-values are independent. More conservative than fdr_q; report both, because the gap between them is how much the result leans on the independence assumption."),
     dict(key="survives_fwer_holm", does="The Holm family-wise decision: 1 if the pattern survives family-wise control, 0 if not."),
 ]
 

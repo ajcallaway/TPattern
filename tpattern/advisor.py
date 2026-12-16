@@ -126,7 +126,7 @@ def _resolution_stats(observations) -> dict:
     }
 
 
-def recommend(observations, *, min_count: int = 15,
+def recommend(observations, *, min_count: int = 20,
               uniformity_alpha: float = 0.05) -> Recommendation:
     """Inspect the data and recommend null, min_lag and error-control, with text."""
     n_obs = len(observations)

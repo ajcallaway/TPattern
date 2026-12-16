@@ -63,7 +63,8 @@ def _fmt_ci(ci, unit):
     return f"[{ci[0]},{ci[1]}]{unit}"
 
 
-def interpret(pattern, N, fdr_q, *, q_target=0.05, ci_unit="ms", dur=None):
+def interpret(pattern, N, fdr_q, *, q_target=0.05, ci_unit="ms", dur=None,
+              fdr_q_by=None):
     """A plain-English reading of one calibrated pattern — what it is, whether it is
     trustworthy, and its observed timing. Used as the results table's
     `interpretation` column so a non-specialist can read the output directly.
@@ -73,9 +74,22 @@ def interpret(pattern, N, fdr_q, *, q_target=0.05, ci_unit="ms", dur=None):
     output leaves out.
     """
     if fdr_q <= q_target:
-        verdict, meaning = (f"Robust (survives FDR, q={fdr_q:.3g})",
-                            "a genuine recurring sequence")
+        if fdr_q_by is not None and fdr_q_by > q_target:
+            # BH clears the bar only by assuming the p-values are independent or
+            # positively dependent, which overlapping patterns are not. Saying
+            # "Robust" here would overstate the evidence.
+            verdict, meaning = (
+                f"Robust under Benjamini-Hochberg (q={fdr_q:.3g}) but not under the "
+                f"dependence-robust Benjamini-Yekutieli correction (q={fdr_q_by:.3g})",
+                "a recurring sequence whose significance rests on the independence "
+                "assumption; report both q-values")
+        else:
+            verdict, meaning = (f"Robust (survives FDR, q={fdr_q:.3g})",
+                                "a genuine recurring sequence")
     elif fdr_q <= 2 * q_target:
+        # The "Borderline" band is the interval (q_target, 2*q_target]: a result
+        # that would survive at a threshold twice as lenient. The factor of two is
+        # a reporting convention for flagging proximity, not an inferential rule.
         verdict, meaning = (f"Borderline (q={fdr_q:.3g})",
                             "near the significance threshold — treat with caution and "
                             "re-check with more surrogates")
@@ -102,8 +116,12 @@ def patterns_table(source, outfile: str | None = None, ci_unit: str = "ms",
     """Build a results table from a list of `Pattern` or a `CalibrationResult`.
 
     Returns a list of row dicts. If `outfile` is given, also writes CSV.
-    When given a CalibrationResult, includes monte_carlo_p, fdr_q, survives_fwer_holm and sorts by
-    monte_carlo_p; otherwise sorts by N (descending).
+    When given a CalibrationResult, includes monte_carlo_p, fdr_q, fdr_q_by,
+    survives_fwer_holm and sorts by monte_carlo_p; otherwise sorts by N (descending).
+
+    Note that q-values are computed within hierarchical level, so two patterns at
+    different levels carry corrections over families of different size and their
+    q-values are not directly comparable; monte_carlo_p is.
 
     Every row carries `bouts` (distinct observations the pattern spans) and
     `bout_support` (that as a fraction of the sample). Prevalence is reported rather
@@ -145,9 +163,16 @@ def patterns_table(source, outfile: str | None = None, ci_unit: str = "ms",
             # Calibrated attributes (p_emp, fwer_keep) keep their names.
             row["monte_carlo_p"] = round(it.p_emp, 4)
             row["fdr_q"] = round(it.fdr_q, 4)
+            # Benjamini-Yekutieli: the same false-discovery decision without the
+            # independence assumption BH needs. Patterns sharing event occurrences
+            # are tested on overlapping evidence, so this column is the honest one
+            # to report alongside fdr_q — the gap between them measures how much a
+            # survivor leans on that assumption.
+            row["fdr_q_by"] = round(it.fdr_q_by, 4)
             row["survives_fwer_holm"] = int(it.fwer_keep)
             row["analytic_strength"] = round(it.strength, 2)  # -log10(analytic p); comparison only
-            row["interpretation"] = interpret(p, it.N, it.fdr_q, ci_unit=ci_unit, dur=dur)
+            row["interpretation"] = interpret(p, it.N, it.fdr_q, ci_unit=ci_unit,
+                                              dur=dur, fdr_q_by=it.fdr_q_by)
         rows.append(row)
 
     key = sort
@@ -404,6 +429,7 @@ def report(source, outdir: str, *, ci_unit: str = "ms", title: str = "T-pattern 
         for r in rows[:15]:
             line = f"  N={r['N']:>3}  L{r['level']}  {r['pattern']}"
             if calibrated:
-                line += f"   monte_carlo_p={r['monte_carlo_p']}  q={r['fdr_q']}"
+                line += (f"   monte_carlo_p={r['monte_carlo_p']}  q={r['fdr_q']}"
+                         f"  q_BY={r['fdr_q_by']}")
             fh.write(line + "\n")
     return written

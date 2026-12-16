@@ -189,6 +189,11 @@ def support_profile(result, outfile: str, title: str | None = None,
             hit = next((t for t in _terms if t.lower() in sig.lower()), None)
             return f"contains {hit}" if hit else "other patterns"
 
+    if isinstance(mark_thresholds, bool):
+        # A bool reads as "draw the usual lines" / "draw none", but iterating one
+        # raised an opaque TypeError deep in the drawing code.
+        mark_thresholds = (0.10, 0.25) if mark_thresholds else ()
+
     n_obs = getattr(result, "n_observations", 0)
     items = []
     for c in result.kept(method):

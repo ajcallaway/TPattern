@@ -1,5 +1,83 @@
 # Changelog
 
+## 0.1.18 — 2026-11-15
+
+A second surrogate statistic, as an option. **Default unchanged; no number produced
+with the default changes**: with `statistic="count"` (the default) `calibrate()` draws
+the same surrogates in the same order and returns the same `p_emp`, `fdr_q`,
+`fdr_q_by`, `fwer_keep`, `p_emp_strength` and surrogate counts as 0.1.17 (pinned by
+`tests/test_statistic_option.py`, and the goals genuine-lag B = 2000 headline
+re-verified: 12 detected, BH 1, BY 1, Holm 0, p = .0004998, q_BH = .005997,
+q_BY = .01861).
+
+- **`calibrate(statistic="count" | "strength")`.** `"strength"` is the
+  signature-matched strength statistic: each surrogate is still run through the full
+  detector, so the critical-interval search is repeated in every surrogate, but a
+  surrogate beats a real pattern when its own same-signature pattern reaches at least
+  the real pattern's analytic strength, -log10(critical-interval p), rather than its
+  occurrence count. Absent signatures score 0; p = (1 + beats)/(B + 1); BH, BY and
+  Holm per level as before. It is intended as a pre-specified sensitivity analysis
+  beside the count, not a replacement for it. An unknown statistic raises
+  `ValueError`.
+- **Both statistics are computed in every run, on identical surrogates.** Each
+  `Calibrated` now also carries `p_emp_count`, `fdr_q_count`, `fdr_q_by_count`,
+  `fwer_keep_count` and `p_emp_sigstrength`, `fdr_q_sigstrength`,
+  `fdr_q_by_sigstrength`, `fwer_keep_sigstrength`; `statistic` only chooses which
+  set fills `p_emp`/`fdr_q`/`fdr_q_by`/`fwer_keep`. `CalibrationResult.statistic`
+  records the choice and `kept(method, statistic=None)` can read either.
+  `compare_nulls()` passes `statistic` through.
+- **No fixed-interval re-count.** Re-scoring each surrogate at the interval found on
+  the real data was considered and rejected: it conditions on an interval chosen on
+  the observed data, and in preliminary null analyses (B = 200) it admitted a pattern
+  in 20 of 20. The `calibrate()` docstring states the null each offered statistic
+  tests and why this one is absent.
+- **`methods_text()`** adds one clause describing the strength statistic when (and
+  only when) a result calibrated with `statistic="strength"` is passed; the default
+  paragraph is unchanged.
+
+## 0.1.17 — 2026-11-14
+
+Reporting-layer completion and two silent-failure fixes. **No change to any
+detection or calibration number**: `ci.py`, `detect.py` and `significance.py` are
+untouched, so every result produced with 0.1.16 reproduces identically.
+
+- **`fdr_q_by` is now an output column.** The Benjamini-Yekutieli q-value was
+  already computed in `significance.py` and carried on every `Calibrated` object,
+  but `patterns_table()` never emitted it, so the dependence-robust decision the
+  documentation tells users to report was not actually reachable from the results
+  table. It is now written alongside `fdr_q`, and the console summary prints it.
+- **`methods_text()` names the Benjamini-Yekutieli correction.** The generated
+  Methods paragraph described only Benjamini-Hochberg and Holm. It now states the
+  dependence-robust correction and, because the corrections are stratified by
+  level, warns that q-values are comparable within a level but not across levels.
+- **`interpret()` no longer labels a pattern "Robust" on Benjamini-Hochberg
+  alone.** Where BH clears the threshold but Benjamini-Yekutieli does not, the
+  plain-English verdict now says so explicitly, because BH's claim rests on an
+  independence assumption that overlapping patterns violate. The "Borderline"
+  band, `(q_target, 2*q_target]`, is documented as the reporting convention it is.
+- **`randomise_sample()` raises on an unknown null name.** It previously fell
+  through to shuffling for any name other than `"rotation"`, so
+  `randomise_sample(obs, "profile", rng)` silently returned shuffle surrogates
+  and answered a different question than the caller asked. `calibrate()` branches
+  on `null="profile"` before reaching this function, so no released result was
+  affected, but the function is reachable directly. It now accepts only
+  `rotation`, `shuffle` and `shuffling`, and points at `profile_surrogate` for the
+  profile-preserving null.
+- **`support_profile(mark_thresholds=True)` no longer crashes.** A bool reads
+  naturally as "draw the usual threshold lines" but raised an opaque
+  `TypeError: 'bool' object is not iterable` from inside the drawing code. `True`
+  now means the default `(0.10, 0.25)` and `False` means none.
+- **`advisor.recommend()`'s uniformity floor raised from 15 to 20 occurrences**, matching
+  `diagnostics.within_type_diagnostics`, which already defaulted to 20, and matching what the
+  papers describe. On the World Cup data both floors test the same 9 of 19 event types, so no
+  reported number changes; the defaults simply now agree with each other and with the text.
+- **`calibrate()`'s docstring no longer says "FDR is fine at B=200".** At B = 200 the goals
+  genuine-lag analysis returns no survivor, because the floor of 1/201 and the level-1 family of
+  12 put the headline motif at q = .0597. The docstring now gives the worst-case rule, B > m/q.
+- **`examples/reproduce_worldcup.py`** had a printed expectation line still quoting
+  the 0.1.4 survivor counts (`non-goals 54/103, defensive recovery 20/45`) beside
+  the freshly computed ones (`53/103`, `21/45`). Refreshed to the 0.1.16 values.
+
 ## 0.1.16 — 2026-11-07
 
 The THEME comparison inputs, archived.
